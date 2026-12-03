@@ -1,0 +1,54 @@
+# Casey's Aces camp registration site
+
+A small website where families register one or more children for one or more weeks of camp, plus a password-protected admin page for Casey.
+
+## What it does
+
+**For families (`/`)**
+- Camp info, pricing, daily schedule and what to bring, all from last year's RegFox page
+- One form for the whole family: add each child, tick weeks, pick 4 or 5 days per week
+- HOA vs non-HOA pricing, automatic $20 sibling discount, discount codes (CASEYSACES, MEMBER at 10%), one discount per child (whichever is bigger), same as RegFox
+- Shows spots left per week and refuses sign-ups once a week is full
+- Health info (allergies, meds, physical and social/emotional notes), pickup list, emergency contact, waiver with typed signature, photo permission
+
+**For Casey (`/admin`)**
+- Totals: families, campers, camper-weeks, paid, still owed
+- Each week's fill level; click a week for its roster (ages, health notes, parent phone)
+- Mark families paid / unpaid / cancelled
+- **Live Google Sheet in Casey's Drive**: every registration and payment change is copied there within seconds (Families tab, All campers tab, one tab per week). Setup guide: `google/SETUP.md`
+- Download any week, or everything, as a CSV backup
+
+## Changing prices, weeks, wording
+
+Everything lives in `config.json`. Weeks, capacity, prices, discount codes, waiver text, refund policy, schedule.
+
+## Running it
+
+Needs Node.js 22 or newer. No other installs.
+
+```
+ADMIN_PASSWORD=pick-a-good-one node server.js
+```
+
+Then open http://localhost:3000 (family form) and http://localhost:3000/admin (any username, the password above).
+
+Data is saved in `data/camp.db` (a single file). Back it up.
+
+## Payments
+
+- **Default:** no card payment on the site. Families are told Casey will send payment instructions, and Casey marks them paid in the admin page.
+- **Card payments (Stripe):** set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `PUBLIC_URL`, and families are sent to Stripe's secure checkout after the form. Stripe tells the site when payment succeeds and the family is marked paid automatically. Point a Stripe webhook at `PUBLIC_URL/api/stripe-webhook` for the `checkout.session.completed` event.
+
+## Google Sheet
+
+Set `GOOGLE_SHEET_URL` and `GOOGLE_SHEET_SECRET` after following `google/SETUP.md`. The admin page shows whether the last sync worked and has a "Sync now" button.
+
+## Preview
+
+`python3 tools/build_preview.py` makes `preview.html`, a browser-only demo with sample families, for showing people what it looks like.
+
+## Not built yet
+
+- Confirmation emails to families (needs an email service)
+- Families editing or switching weeks themselves (Casey does it for now)
+- Before-care sign-up and billing

@@ -1,0 +1,24 @@
+# Render Blueprint: one small web service with a 1 GB disk for the registrations database.
+services:
+  - type: web
+    name: caseys-aces-camp
+    runtime: node
+    plan: starter            # about $7/month; the free plan can't keep a disk
+    buildCommand: "true"     # nothing to build, no packages to install
+    startCommand: node server.js
+    healthCheckPath: /api/config
+    disk:
+      name: camp-data
+      mountPath: /var/data
+      sizeGB: 1              # about $0.25/month
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_PASSWORD
+        generateValue: true  # Render makes a random password; copy it from the Environment tab
+      - key: GOOGLE_SHEET_URL
+        sync: false          # filled in after Casey's Google Sheet setup
+      - key: GOOGLE_SHEET_SECRET
+        sync: false

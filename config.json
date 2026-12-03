@@ -1,0 +1,49 @@
+{
+  "_note": "Edit this file to change weeks, prices, capacity and wording. Prices, discounts, schedule and policy come from the 2026 RegFox page. Anything marked GUESS needs Casey to confirm.",
+  "campName": "Casey's Aces Summer Tennis Camp",
+  "organizer": "Casey McAfee Sports, LLC",
+  "year": 2027,
+  "contactEmail": "Caseyrmcafee@gmail.com",
+  "contactPhone": "601-278-7251",
+  "ageMin": 4,
+  "ageMax": 12,
+  "ageAsOf": "2027-06-01",
+  "hoaName": "HOA",
+  "intro": "Our goal is simple: a positive, encouraging place where kids stay active, make new friends, and fall in love with tennis. Players are grouped by age and skill level, from first-time players to kids already rallying and playing points.",
+  "schedule": [
+    ["8:00 AM", "Before care (optional, $15/hour per child, arrange in advance)"],
+    ["8:50 AM", "Check in"],
+    ["9:00 AM", "Tennis technique and skill building"],
+    ["10:30 AM", "Snack, indoor games, arts and crafts"],
+    ["11:00 AM", "Tennis games and fun"],
+    ["12:00 PM", "Playground and outdoor games"],
+    ["12:30 PM", "Lunch and pack up"],
+    ["1:00 PM", "Camp ends for the day"]
+  ],
+  "whatToBring": ["Athletic shoes", "Tennis racket (extras available)", "Water bottle", "Snack and lunch", "Sunscreen", "Hat or visor"],
+  "notice": "On occasional Thursdays, adult ALTA matches may delay court access. We'll have plenty of fun activities planned until the courts are free.",
+  "options": [
+    { "id": "5day", "label": "5 days (Mon to Fri)", "price": { "member": 325, "nonMember": 350 } },
+    { "id": "4day", "label": "4 days (Mon to Thu)", "price": { "member": 275, "nonMember": 290 } }
+  ],
+  "siblingDiscount": 20,
+  "discountCodes": [
+    { "code": "CASEYSACES", "label": "Returning camper", "percent": 10 },
+    { "code": "MEMBER", "label": "Academy member", "percent": 10 }
+  ],
+  "weeks": [
+    { "id": "wk1", "label": "Week 1", "start": "2027-06-07", "end": "2027-06-11", "capacity": 35 },
+    { "id": "wk2", "label": "Week 2", "start": "2027-06-14", "end": "2027-06-18", "capacity": 35 },
+    { "id": "wk3", "label": "Week 3", "start": "2027-06-21", "end": "2027-06-25", "capacity": 35 },
+    { "id": "wk4", "label": "Week 4", "start": "2027-06-28", "end": "2027-07-02", "capacity": 35 },
+    { "id": "wk5", "label": "Week 5", "start": "2027-07-12", "end": "2027-07-16", "capacity": 35 },
+    { "id": "wk6", "label": "Week 6", "start": "2027-07-19", "end": "2027-07-23", "capacity": 35 },
+    { "id": "wk7", "label": "Week 7", "start": "2027-07-26", "end": "2027-07-30", "capacity": 35 },
+    { "id": "wk8", "label": "Week 8", "start": "2027-08-02", "end": "2027-08-06", "capacity": 35 }
+  ],
+  "heardOptions": ["Returning family", "Friend or neighbor", "HOA newsletter", "Facebook or Instagram", "School flyer", "Other"],
+  "waiverText": "PLACEHOLDER until Casey sends her real waiver: I am the parent or legal guardian of the camper(s) listed and give permission for them to take part in camp. I understand tennis and outdoor activity carry a risk of injury, and I release Casey McAfee Sports, LLC, its staff and the facility from liability for injuries during normal camp activities. If I cannot be reached in an emergency, I authorize camp staff to get medical treatment for my child.",
+  "photoWaiverText": "PLACEHOLDER until Casey sends her photo waiver: I give Casey McAfee Sports, LLC permission to take photos and videos of my camper during camp and use them in camp emails, on its website and on social media, without payment. Campers will not be identified by full name.",
+  "refundPolicy": "There are no refunds. If your camper can't attend a week, you may switch to another week that has space.",
+  "afterRegistering": "You'll get a welcome letter closer to camp with everything you need for your week."
+}

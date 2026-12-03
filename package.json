@@ -1,0 +1,9 @@
+{
+  "name": "caseys-aces-camp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Registration site for Casey's Aces Summer Tennis Camp",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22.5" }
+}

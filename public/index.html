@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camp Registration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f4ec; --card:#ffffff; --ink:#1d2a22; --muted:#5d6b62; --line:#dcd8c9;
+  --brand:#1f6b45; --brand-ink:#ffffff; --ball:#d4e34a; --accent-soft:#e8f1ea;
+  --danger:#b3261e; --danger-soft:#fbeae8; --full:#8a8a8a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121814; --card:#1b231e; --ink:#eef2ec; --muted:#a6b3aa; --line:#2f3a33;
+    --brand:#5fbf8a; --brand-ink:#0d1a12; --ball:#d4e34a; --accent-soft:#213027;
+    --danger:#ff8a80; --danger-soft:#3a1f1d; --full:#777;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121814; --card:#1b231e; --ink:#eef2ec; --muted:#a6b3aa; --line:#2f3a33;
+  --brand:#5fbf8a; --brand-ink:#0d1a12; --ball:#d4e34a; --accent-soft:#213027;
+  --danger:#ff8a80; --danger-soft:#3a1f1d; --full:#777;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+/* VOICE everyday, sunny summer camp
+   IDEA a hard court seen from the baseline: green surround, blue court, white lines, optic-yellow ball
+   PICTURE the court with a ball mid-bounce fills the header's right side; weeks become court-side tiles
+   COLOUR surround green #17583a, court blue #2c6fb0, optic yellow #d7ea3a, white lines, ink #14241b
+   TYPE Big Shoulders Display (scoreboard) + Inter
+   LAYOUT laptop: title and facts left, court right; phone: title, facts, court band, then form */
+header{background:#17583a;color:#fff;position:relative;overflow:hidden;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+header .wrap{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;padding:40px max(16px,4vw) 72px}
+header h1{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:clamp(52px,8vw,96px);line-height:.88;letter-spacing:-.01em;margin:0;text-transform:uppercase}
+header h1 small{display:block;font-size:.42em;letter-spacing:.02em;color:#d7ea3a;margin-top:10px;line-height:1}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.facts span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px;white-space:nowrap}
+.facts span b{color:#d7ea3a}
+.court{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 24px rgba(0,0,0,.25))}
+.court .ballg{animation:bounce 2.6s cubic-bezier(.4,0,.6,1) infinite;transform-origin:center}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+@media (prefers-reduced-motion:reduce){.court .ballg{animation:none}}
+@media (max-width:760px){header .wrap{grid-template-columns:minmax(0,1fr);padding-bottom:56px}.court{max-width:460px;margin:8px auto 0}}
+.ball{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--ball);margin-left:.2em;vertical-align:.05em}
+main{max-width:900px;margin:-40px auto 120px;padding:0 16px;position:relative}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px}
+h2{font-family:Fraunces,Georgia,serif;font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+input[type=text],input[type=email],input[type=tel],input[type=date],select,textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+.req::after{content:" *";color:var(--danger)}
+.toggle{display:flex;gap:8px;flex-wrap:wrap}
+.toggle label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;margin:0;font-weight:500}
+.toggle input{accent-color:var(--brand)}
+.camper{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;background:var(--bg)}
+.camper-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.camper-head h3{margin:0;font-size:17px}
+.month{font-weight:700;font-size:13px;color:var(--muted);margin:14px 0 6px}
+.weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.week{position:relative;border:2px solid var(--line);border-radius:12px;background:var(--card);transition:border-color .15s,background .15s}
+.week.on{border-color:var(--brand);background:var(--accent-soft)}
+.week.full{opacity:.5}
+.week .top{display:block;cursor:pointer;padding:10px 12px 8px;margin:0}
+.week .top input{position:absolute;opacity:0;pointer-events:none}
+.week .top:focus-within{outline:2px solid var(--brand);outline-offset:2px;border-radius:10px}
+.wk-label{font-size:12px;font-weight:600;color:var(--muted)}
+.wk-dates{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:clamp(19px,5.2vw,26px);line-height:1;margin:2px 0 6px;white-space:nowrap;padding-right:22px}
+.tick{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+.week.on .tick{border-color:#a6b72a;background:radial-gradient(circle at 35% 35%,#eef77a,#d7ea3a 60%,#b9cc22)}
+.meter{display:block;height:5px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--brand)}
+.spots{font-size:12px;color:var(--muted);display:block;margin-top:4px}
+.spots.low{color:var(--danger);font-weight:600}
+.days{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--line)}
+.days button{border:0;border-radius:0;background:transparent;padding:8px 4px;font-size:13px;font-weight:600;color:var(--muted)}
+.days button:first-child{border-right:1px solid var(--line);border-bottom-left-radius:10px}
+.days button:last-child{border-bottom-right-radius:10px}
+.days button[aria-pressed=true]{background:var(--brand);color:var(--brand-ink)}
+@media (max-width:700px){.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:500;color:var(--brand)}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600;padding:14px 22px;font-size:17px}
+button.link{border:none;background:none;color:var(--danger);padding:4px}
+.waiver{max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px;color:var(--muted);background:var(--bg);margin-bottom:12px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-weight:400}
+.check input{margin-top:4px;accent-color:var(--brand)}
+.summary table{width:100%;border-collapse:collapse;font-size:15px}
+.summary td{padding:6px 0;border-bottom:1px solid var(--line)}
+.summary td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.summary .disc td{color:var(--brand)}
+.summary .total td{font-weight:700;font-size:19px;border-bottom:none;padding-top:12px}
+.errors{background:var(--danger-soft);color:var(--danger);border-radius:10px;padding:12px 16px;margin-bottom:14px;display:none}
+.errors ul{margin:0;padding-left:18px}
+.done{text-align:center;padding:40px 22px}
+.done h2{font-size:30px}
+.demo{background:var(--ball);color:#1d2a22;text-align:center;font-size:14px;padding:6px 16px;font-weight:500}
+.about{display:grid;grid-template-columns:1.2fr 1fr;gap:22px}
+.about h3{font-size:15px;margin:14px 0 6px}
+.about ul{margin:0;padding-left:18px}
+.price-grid{display:grid;grid-template-columns:auto auto auto;gap:4px 16px;font-variant-numeric:tabular-nums;font-size:15px}
+.price-grid b{font-weight:600}
+.sched{list-style:none;padding:0;margin:0;font-size:14px}
+.sched li{display:flex;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.sched span{min-width:68px;color:var(--muted);font-variant-numeric:tabular-nums}
+.note{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.code-row{display:flex;gap:8px;max-width:380px;margin:12px 0}
+.code-row input{flex:1}
+@media (max-width:700px){ .about{grid-template-columns:1fr} }
+.foot{color:var(--muted);font-size:13px;text-align:center;padding-bottom:20px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#14241b;color:#fff;padding:10px max(16px,4vw) calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:16px;transform:translateY(110%);transition:transform .25s}
+.bar.show{transform:none}
+.bar .amt{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:28px;color:#d7ea3a;line-height:1}
+.bar small{display:block;color:#c9d4cc;font-size:13px}
+.bar button{background:#d7ea3a;color:#14241b;border:0;font-weight:700}
+.sigpad{position:relative;border:2px dashed var(--line);border-radius:10px;background:var(--bg);height:150px;touch-action:none;max-width:520px}
+.sigpad canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.sigpad .hint{position:absolute;left:14px;bottom:10px;font-size:13px;color:var(--muted);pointer-events:none}
+.sigpad .line{position:absolute;left:14px;right:14px;bottom:34px;border-bottom:1px solid var(--muted);opacity:.5;pointer-events:none}
+.sig-actions{display:flex;justify-content:space-between;max-width:520px;margin:6px 0 14px;font-size:13px;color:var(--muted)}
+.sig-actions button{padding:4px 10px;font-size:13px}
+@media (max-width:520px){ .card{padding:16px} }
+</style>
+</head>
+<body>
+<div class="demo" id="demoBar" hidden>Preview only. Nothing here is real or saved anywhere but this browser. <a href="#" id="toAdmin">See Casey's admin view</a></div>
+<header><div class="wrap">
+  <div>
+    <h1 id="campName">Casey's Aces<small>Summer Tennis Camp</small></h1>
+    <div class="facts" id="facts"></div>
+  </div>
+  <svg class="court" viewBox="0 0 520 330" role="img" aria-label="Tennis court with a bouncing ball">
+    <defs>
+      <radialGradient id="ballGrad" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#f3fb9a"/><stop offset=".55" stop-color="#d7ea3a"/><stop offset="1" stop-color="#a9bd1c"/></radialGradient>
+      <linearGradient id="courtGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a7fc0"/><stop offset="1" stop-color="#2a68a6"/></linearGradient>
+    </defs>
+    <polygon points="70,300 450,300 380,60 140,60" fill="#1f6e48"/>
+    <polygon points="100,290 420,290 360,72 160,72" fill="url(#courtGrad)"/>
+    <g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round">
+      <polygon points="100,290 420,290 360,72 160,72"/>
+      <line x1="140" y1="290" x2="183" y2="72"/><line x1="380" y1="290" x2="337" y2="72"/>
+      <line x1="125" y1="222" x2="395" y2="222"/><line x1="178" y1="128" x2="342" y2="128"/>
+      <line x1="260" y1="222" x2="260" y2="128"/>
+    </g>
+    <g>
+      <rect x="112" y="152" width="296" height="30" fill="#14241b" opacity=".18" transform="translate(6 10)"/>
+      <rect x="112" y="152" width="296" height="30" fill="none"/>
+      <g stroke="#e9eef0" stroke-width="1" opacity=".55">
+        <line x1="112" y1="160" x2="408" y2="160"/><line x1="112" y1="168" x2="408" y2="168"/><line x1="112" y1="176" x2="408" y2="176"/>
+      </g>
+      <rect x="112" y="150" width="296" height="6" fill="#fff"/>
+      <rect x="106" y="146" width="7" height="40" rx="2" fill="#d9dee0"/><rect x="407" y="146" width="7" height="40" rx="2" fill="#d9dee0"/>
+    </g>
+    <ellipse cx="330" cy="262" rx="26" ry="7" fill="#14241b" opacity=".25"/>
+    <g class="ballg">
+      <circle cx="330" cy="222" r="34" fill="url(#ballGrad)"/>
+      <path d="M301 206c18 4 30 18 30 40M359 238c-18-4-30-18-30-40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+    </g>
+  </svg>
+</div></header>
+
+<main id="app">
+  <section class="card" id="about"></section>
+  <form id="form" novalidate>
+    <section class="card">
+      <h2>Parent or guardian</h2>
+      <p class="sub">We'll send your confirmation and camp updates here.</p>
+      <div class="grid">
+        <div><label class="req" for="pFirst">First name</label><input id="pFirst" type="text" autocomplete="given-name"></div>
+        <div><label class="req" for="pLast">Last name</label><input id="pLast" type="text" autocomplete="family-name"></div>
+        <div><label class="req" for="pEmail">Email</label><input id="pEmail" type="email" autocomplete="email"></div>
+        <div><label class="req" for="pPhone">Cell phone</label><input id="pPhone" type="tel" autocomplete="tel"></div>
+        <div><label for="pRel">Relation to camper(s)</label><select id="pRel"><option>Parent</option><option>Guardian</option><option>Grandparent</option><option>Other</option></select></div>
+        <div style="grid-column:1/-1"><label class="req" for="pAddress">Home address (street, city, state, ZIP)</label><input id="pAddress" type="text" autocomplete="street-address"></div>
+        <div><label for="p2Name">Second parent name</label><input id="p2Name" type="text"></div>
+        <div><label for="p2Phone">Second parent phone</label><input id="p2Phone" type="tel"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="textOk"> <span>It's okay to text me camp updates and reminders.</span></label>
+      <div style="margin-top:16px">
+        <label class="req">Are you an <span id="hoaName">HOA</span> member?</label>
+        <div class="toggle">
+          <label><input type="radio" name="member" value="yes"> Yes, member pricing</label>
+          <label><input type="radio" name="member" value="no"> No</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Campers and weeks</h2>
+      <p class="sub" id="weeksSub"></p>
+      <div id="campers"></div>
+      <button type="button" id="addCamper">+ Add another camper</button>
+    </section>
+
+    <section class="card">
+      <h2>Emergency contact</h2>
+      <p class="sub">Someone other than you, in case we can't reach you.</p>
+      <div class="grid">
+        <div><label class="req" for="eName">Name</label><input id="eName" type="text"></div>
+        <div><label class="req" for="ePhone">Phone</label><input id="ePhone" type="tel"></div>
+        <div><label for="eRel">Relationship</label><input id="eRel" type="text" placeholder="Grandparent, neighbor..."></div>
+        <div><label for="eEmail">Email</label><input id="eEmail" type="email"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Waivers</h2>
+      <h3 style="font-size:16px;margin:12px 0 6px">1. Participation waiver <span style="color:var(--danger)">*</span></h3>
+      <div class="waiver" id="waiverText"></div>
+      <label class="check"><input type="checkbox" id="waiver"> <span>I have read and agree to the participation waiver.</span></label>
+      <h3 style="font-size:16px;margin:20px 0 6px">2. Photo waiver <span style="color:var(--danger)">*</span></h3>
+      <div class="waiver" id="photoText"></div>
+      <div class="toggle" style="margin-bottom:14px">
+        <label><input type="radio" name="photo" value="yes"> I agree to the photo waiver</label>
+        <label><input type="radio" name="photo" value="no"> No photos of my camper(s)</label>
+      </div>
+      <h3 style="font-size:16px;margin:20px 0 6px">3. Refund policy <span style="color:var(--danger)">*</span></h3>
+      <div class="waiver" id="refund"></div>
+      <label class="check"><input type="checkbox" id="refundOk"> <span>I understand and agree to the refund policy.</span></label>
+      <h3 style="font-size:16px;margin:22px 0 6px">Sign here <span style="color:var(--danger)">*</span></h3>
+      <p class="sub" style="margin-bottom:8px">Your signature covers all three. Use your finger or mouse.</p>
+      <div class="sigpad" id="sigpad"><div class="line"></div><span class="hint" id="sigHint">Sign above the line</span><canvas id="sigCanvas" aria-label="Signature pad"></canvas></div>
+      <div class="sig-actions"><span id="sigDate"></span><button type="button" id="sigClear">Clear</button></div>
+      <div style="max-width:380px"><label class="req" for="sig">Type your full name</label><input id="sig" type="text"></div>
+      <div style="max-width:380px;margin-top:12px"><label for="howHeard">How did you hear about camp?</label><select id="howHeard"></select></div>
+    </section>
+
+    <section class="card summary">
+      <h2>Your total</h2>
+      <div id="summary"><p class="sub">Pick weeks above to see your total.</p></div>
+      <div class="code-row"><input id="code" type="text" placeholder="Discount code (optional)" aria-label="Discount code"></div>
+      <p class="sub" id="discNote"></p>
+      <div class="errors" id="errors"></div>
+      <p class="sub" id="payNote"></p>
+      <button class="primary" type="submit" id="submit">Register</button>
+    </section>
+  </form>
+</main>
+<div class="bar" id="bar" aria-live="polite"><div><span class="amt" id="barAmt">$0</span><small id="barInfo"></small></div><button type="button" id="barGo">Review and register</button></div>
+<p class="foot" id="foot"></p>
+
+<script src="pricing.js"></script>
+<script>
+// ---- data layer: talks to the real server, or to a browser-only demo store ----
+var DEMO = window.CAMP_DEMO_CONFIG ? true : false;
+var api = DEMO ? window.CAMP_DEMO_API : {
+  config: function(){ return fetch('/api/config').then(function(r){ return r.json(); }); },
+  register: function(body){ return fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, body:j}; }); }); }
+};
+
+var CFG, campers = [];
+var money = function(n){ return '$' + Number(n).toFixed(Number(n)%1 ? 2 : 0); };
+var fmtDate = function(s){ var d=new Date(s+'T00:00:00'); return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); };
+var el = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+
+function isMember(){ var r=document.querySelector('input[name=member]:checked'); return r ? r.value==='yes' : false; }
+
+function newCamper(){ return {gender:'',limitedPhysical:'',limitedSocial:'',firstName:'',lastName:(campers[0]&&campers[0].lastName)||el('pLast').value||'',dob:'',shirtSize:'',experience:'',allergies:'',medications:'',medical:'',pickup:'',weeks:[]}; }
+
+function renderCampers(){
+  var box = el('campers'); box.innerHTML='';
+  campers.forEach(function(c, i){
+    var d = document.createElement('div'); d.className='camper';
+    var lastMonth='', weeksHtml = CFG.weeks.map(function(w){
+      var sel = c.weeks.find(function(x){return x.weekId===w.id;});
+      var full = w.spotsLeft<=0 && !sel;
+      var days = CFG.options.map(function(o){
+        var p = isMember()? o.price.member : o.price.nonMember;
+        var on = sel && sel.optionId===o.id;
+        return '<button type="button" data-c="'+i+'" data-wk="'+w.id+'" data-opt="'+o.id+'" aria-pressed="'+(on?'true':'false')+'">'+(o.id==='4day'?'4 days':'5 days')+' · '+money(p)+'</button>';
+      }).join('');
+      var spots = full ? 'Full' : (w.spotsLeft<=5 ? 'Only '+w.spotsLeft+' left!' : w.spotsLeft+' spots left');
+      var s=new Date(w.start+'T00:00:00'), e=new Date(w.end+'T00:00:00');
+      var dates = s.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'–'+(s.getMonth()===e.getMonth()? e.getDate() : e.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+      var pct = Math.round(100*(w.capacity-w.spotsLeft)/w.capacity);
+      return '<div class="week'+(sel?' on':'')+(full?' full':'')+'">'+
+        '<label class="top"><input type="checkbox" data-c="'+i+'" data-w="'+w.id+'"'+(sel?' checked':'')+(full?' disabled':'')+' aria-label="'+esc(w.label)+', '+dates+'">'+
+        '<span class="tick" aria-hidden="true"></span><span class="wk-label">'+esc(w.label)+'</span><span class="wk-dates" style="display:block">'+dates+'</span>'+
+        '<span class="meter"><i style="width:'+pct+'%"></i></span><span class="spots'+(w.spotsLeft<=5?' low':'')+'">'+spots+'</span></label>'+
+        (sel?'<div class="days">'+days+'</div>':'')+
+      '</div>';
+    }).join('');
+    d.innerHTML =
+      '<div class="camper-head"><h3>Camper '+(i+1)+(c.firstName?': '+esc(c.firstName):'')+'</h3>'+
+      (campers.length>1?'<button type="button" class="link" data-rm="'+i+'">Remove</button>':'')+'</div>'+
+      '<div class="grid">'+
+        field(i,'firstName','First name',true)+field(i,'lastName','Last name',true)+
+        '<div><label class="req" for="c'+i+'dob">Date of birth</label><input id="c'+i+'dob" type="date" data-c="'+i+'" data-f="dob" value="'+esc(c.dob)+'"></div>'+
+        '<div><label class="req" for="c'+i+'gender">Gender</label><select id="c'+i+'gender" data-c="'+i+'" data-f="gender">'+
+          ['','Male','Female'].map(function(s){return '<option value="'+s+'"'+(c.gender===s?' selected':'')+'>'+(s||'Choose')+'</option>';}).join('')+'</select></div>'+
+        '<div><label for="c'+i+'shirt">T-shirt size</label><select id="c'+i+'shirt" data-c="'+i+'" data-f="shirtSize">'+
+          ['','Youth XS','Youth S','Youth M','Youth L','Youth XL','Adult S','Adult M'].map(function(s){return '<option'+(c.shirtSize===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
+      '</div>'+
+      '<div style="margin-top:14px"><label>Tap the weeks '+(c.firstName?esc(c.firstName):'this camper')+' will attend</label><div class="weeks">'+weeksHtml+'</div></div>'+
+      '<details'+(c.allergies||c.medications||c.medical||c.limitedPhysical||c.limitedSocial?' open':'')+'><summary>Health, needs and pickup info</summary><div class="grid" style="margin-top:10px">'+
+        area(i,'allergies','Allergies (if life-threatening, please email Casey the care plan before camp)')+area(i,'medications','Medications')+
+        area(i,'limitedPhysical','Any physical condition that limits strenuous activity?')+area(i,'limitedSocial','Any emotional or social needs we should know about?')+
+        area(i,'medical','Other medical notes')+
+        area(i,'pickup','Who else may pick up this camper?')+
+      '</div></details>';
+    box.appendChild(d);
+  });
+  updateSummary();
+}
+function field(i,f,label,req){ return '<div><label'+(req?' class="req"':'')+' for="c'+i+f+'">'+label+'</label><input id="c'+i+f+'" type="text" data-c="'+i+'" data-f="'+f+'" value="'+esc(campers[i][f])+'"></div>'; }
+function area(i,f,label){ return '<div><label for="c'+i+f+'">'+label+'</label><textarea id="c'+i+f+'" data-c="'+i+'" data-f="'+f+'">'+esc(campers[i][f])+'</textarea></div>'; }
+
+function updateSummary(){
+  var p = priceRegistration(CFG, isMember(), campers, el('code').value);
+  el('bar').classList.toggle('show', p.lines.length>0 && !summaryVisible);
+  el('barAmt').textContent = money(p.total);
+  el('barInfo').textContent = p.lines.length+' camper-week'+(p.lines.length===1?'':'s')+(p.discountTotal?' · '+money(p.discountTotal)+' off':'');
+  el('discNote').textContent = el('code').value && !p.codeValid ? 'That code isn\'t recognized.' :
+    'Siblings automatically get $'+CFG.siblingDiscount+' off each additional camper. Only one discount per camper (we apply whichever is bigger).';
+  if(!p.lines.length){ el('summary').innerHTML='<p class="sub">Pick weeks above to see your total.</p>'; return p; }
+  var rows = p.lines.map(function(l){
+    return '<tr><td>'+esc(l.camper)+' · '+esc(l.week)+' · '+esc(l.option.split(' (')[0])+'</td><td>'+money(l.base)+'</td></tr>';
+  }).join('');
+  p.discounts.forEach(function(d){ rows += '<tr class="disc"><td>'+esc(d.label)+' · '+esc(d.camper)+'</td><td>−'+money(d.amount)+'</td></tr>'; });
+  rows += '<tr class="total"><td>Total</td><td>'+money(p.total)+'</td></tr>';
+  el('summary').innerHTML = '<table>'+rows+'</table>';
+  return p;
+}
+
+document.addEventListener('input', function(e){
+  var t=e.target, i=t.dataset.c;
+  if(t.id==='pLast'){ // fill in campers' last name until the parent types something different
+    campers.forEach(function(c,ci){ if(!c._lastTouched){ c.lastName=t.value; var f=el('c'+ci+'lastName'); if(f) f.value=t.value; } });
+  }
+  if(i!==undefined && t.dataset.f==='lastName') campers[i]._lastTouched=true;
+  if(i!==undefined && t.dataset.f){ campers[i][t.dataset.f]=t.value; if(t.dataset.f==='firstName'){ updateSummary(); var h=t.closest('.camper').querySelector('h3'); h.textContent='Camper '+(+i+1)+(t.value?': '+t.value:''); } }
+});
+document.addEventListener('change', function(e){
+  var t=e.target;
+  if(t.dataset.c!==undefined && t.dataset.f && t.tagName==='SELECT'){ campers[t.dataset.c][t.dataset.f]=t.value; return; }
+  if(t.name==='member'){ renderCampers(); return; }
+  if(t.dataset.w){
+    var c=campers[t.dataset.c];
+    if(t.checked) c.weeks.push({weekId:t.dataset.w, optionId:CFG.options[0].id});
+    else c.weeks=c.weeks.filter(function(x){return x.weekId!==t.dataset.w;});
+    c.weeks.sort(function(a,b){ return CFG.weeks.findIndex(function(w){return w.id===a.weekId;}) - CFG.weeks.findIndex(function(w){return w.id===b.weekId;}); });
+    renderCampers();
+  }
+
+});
+document.addEventListener('click', function(e){
+  var b=e.target.closest('[data-opt]');
+  if(b){ var s=campers[b.dataset.c].weeks.find(function(x){return x.weekId===b.dataset.wk;}); if(s){ s.optionId=b.dataset.opt; renderCampers(); } return; }
+  if(e.target.dataset.rm!==undefined){ campers.splice(+e.target.dataset.rm,1); renderCampers(); }
+});
+el('code').addEventListener('input', function(){ updateSummary(); });
+el('addCamper').onclick=function(){ campers.push(newCamper()); renderCampers(); };
+
+el('form').onsubmit=function(e){
+  e.preventDefault();
+  var errs=[];
+  if(!document.querySelector('input[name=member]:checked')) errs.push('Please answer the '+CFG.hoaName+' member question.');
+  var body={
+    parent:{firstName:el('pFirst').value,lastName:el('pLast').value,email:el('pEmail').value,phone:el('pPhone').value,address:el('pAddress').value,relation:el('pRel').value,textOk:el('textOk').checked,secondName:el('p2Name').value,secondPhone:el('p2Phone').value},
+    emergency:{name:el('eName').value,phone:el('ePhone').value,relation:el('eRel').value,email:el('eEmail').value},
+    isMember:isMember(), campers:campers, waiverAccepted:el('waiver').checked, refundAccepted:el('refundOk').checked, photoRelease:(document.querySelector('input[name=photo]:checked')||{}).value||'',
+    signature:el('sig').value, signatureImage: sigDrawn ? sigCanvas.toDataURL('image/png') : '', howHeard:el('howHeard').value, discountCode:el('code').value
+  };
+  if(!sigDrawn) errs.push('Please sign in the signature box.');
+  if(!document.querySelector('input[name=photo]:checked')) errs.push('Please choose yes or no on the photo waiver.');
+  if(errs.length) return showErrors(errs);
+  el('submit').disabled=true; el('submit').textContent='Saving...';
+  api.register(body).then(function(r){
+    el('submit').disabled=false; el('submit').textContent='Register';
+    if(!r.ok) return showErrors(r.body.errors||['Something went wrong.']);
+    if(r.body.checkoutUrl){ location.href=r.body.checkoutUrl; return; }
+    showDone(r.body, body);
+  }).catch(function(){ el('submit').disabled=false; el('submit').textContent='Register'; showErrors(['Could not reach the server. Please try again.']); });
+};
+function showErrors(list){
+  var b=el('errors'); b.style.display='block';
+  b.innerHTML='<strong>Please fix:</strong><ul>'+list.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';
+  b.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function showDone(res, body){
+  el('bar').classList.remove('show'); el('bar').hidden=true;
+  var pay = CFG.paymentMode==='stripe' ? 'Your payment went through.' :
+    'Casey will email you payment instructions within a couple of days. Your spots are held for you.';
+  el('app').innerHTML='<section class="card done"><h2>You\'re registered!</h2>'+
+    '<p>Registration #'+res.id+' · Total '+money(res.total)+'</p><p>'+esc(pay)+'</p><p>'+esc(CFG.afterRegistering)+'</p>'+
+    '<p class="sub">Casey will contact you at '+esc(body.parent.email)+'. You may want to screenshot this page for your records.</p>'+
+    '<button type="button" onclick="location.reload()">Register someone else</button></section>';
+  window.scrollTo(0,0);
+}
+
+function showThanksFromUrl(){
+  var q=new URLSearchParams(location.search);
+  if(location.pathname==='/thanks' && q.get('id')){
+    el('app').innerHTML='<section class="card done"><h2>'+(q.get('paid')==='1'?'Thank you, you\'re all set!':'Payment not finished')+'</h2>'+
+      '<p>Registration #'+esc(q.get('id'))+'</p><p>'+(q.get('paid')==='1'?'Your payment went through and your weeks are booked.':'Your spots are saved but unpaid. Casey will follow up, or email '+esc(CFG.contactEmail)+'.')+'</p></section>';
+    return true;
+  }
+}
+
+// ---- sticky total bar ----
+var summaryVisible=false;
+if('IntersectionObserver' in window){
+  var sumObs=new IntersectionObserver(function(en){ summaryVisible=en[0].isIntersecting; if(CFG && el('code')) updateSummary(); });
+  sumObs.observe(document.querySelector('.summary'));
+}
+el('barGo').onclick=function(){ document.querySelector('.summary').scrollIntoView({behavior:'smooth'}); };
+
+// ---- signature pad ----
+var sigCanvas=el('sigCanvas'), sigCtx=sigCanvas.getContext('2d'), sigDrawn=false, sigDown=false, sigLast=null;
+function sigSize(){ if(!el('sigHint')) return; var r=sigCanvas.getBoundingClientRect(), d=window.devicePixelRatio||1; sigCanvas.width=r.width*d; sigCanvas.height=r.height*d; sigCtx.setTransform(d,0,0,d,0,0);
+  sigCtx.lineWidth=2.4; sigCtx.lineCap='round'; sigCtx.lineJoin='round'; sigCtx.strokeStyle=getComputedStyle(document.body).color; sigDrawn=false; el('sigHint').hidden=false; }
+function sigPt(e){ var r=sigCanvas.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+sigCanvas.addEventListener('pointerdown',function(e){ sigDown=true; sigLast=sigPt(e); sigCanvas.setPointerCapture(e.pointerId); });
+sigCanvas.addEventListener('pointermove',function(e){ if(!sigDown) return; var p=sigPt(e); sigCtx.beginPath(); sigCtx.moveTo(sigLast.x,sigLast.y); sigCtx.lineTo(p.x,p.y); sigCtx.stroke(); sigLast=p;
+  if(!sigDrawn){ sigDrawn=true; el('sigHint').hidden=true; } });
+['pointerup','pointercancel','pointerleave'].forEach(function(n){ sigCanvas.addEventListener(n,function(){ sigDown=false; }); });
+el('sigClear').onclick=sigSize;
+el('sigDate').textContent='Date: '+new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+var sigRO=new ResizeObserver(function(){ if(!sigDrawn) sigSize(); }); sigRO.observe(sigCanvas);
+
+api.config().then(function(cfg){
+  CFG=cfg;
+  document.title = cfg.campName + ' ' + cfg.year;
+  var minP=Math.min.apply(null,cfg.options.map(function(o){return o.price.member;}));
+  el('facts').innerHTML = '<span><b>'+cfg.year+'</b> season</span><span>Ages '+cfg.ageMin+'–'+cfg.ageMax+'</span><span>'+cfg.weeks.length+' weeks · '+fmtDate(cfg.weeks[0].start)+'–'+fmtDate(cfg.weeks[cfg.weeks.length-1].end)+'</span><span>9 AM–1 PM</span><span>From <b>'+money(minP)+'</b>/week</span>';
+  var o5=cfg.options[0], o4=cfg.options[1];
+  el('about').innerHTML='<div class="about"><div><h2>Summer tennis, made fun</h2><p>'+esc(cfg.intro)+'</p>'+
+    '<h3>Pricing per week</h3><div class="price-grid"><span></span><b>'+esc(cfg.hoaName)+'</b><b>Non-'+esc(cfg.hoaName)+'</b>'+
+    cfg.options.map(function(o){return '<span>'+esc(o.label)+'</span><span>'+money(o.price.member)+'</span><span>'+money(o.price.nonMember)+'</span>';}).join('')+'</div>'+
+    '<p class="sub" style="margin-top:8px">$'+cfg.siblingDiscount+' off for each sibling. Register all your kids on one form.</p>'+
+    '<h3>What to bring</h3><ul>'+cfg.whatToBring.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
+    '<div class="note">'+esc(cfg.notice)+'</div></div>'+
+    '<div><h3 style="margin-top:0">Daily schedule</h3><ul class="sched">'+cfg.schedule.map(function(r){return '<li><span>'+esc(r[0])+'</span>'+esc(r[1])+'</li>';}).join('')+'</ul>'+
+    '<p class="sub" style="margin-top:12px">Before care: email '+esc(cfg.contactEmail)+' or call '+esc(cfg.contactPhone)+' to arrange it.</p></div></div>';
+  el('howHeard').innerHTML='<option value="">Choose one</option>'+cfg.heardOptions.map(function(h){return '<option>'+esc(h)+'</option>';}).join('');
+  el('hoaName').textContent = cfg.hoaName;
+  el('weeksSub').textContent = 'Add each child, then tick the weeks they\'ll attend and pick 4 or 5 days for each week.';
+  el('waiverText').textContent = cfg.waiverText;
+  el('photoText').textContent = cfg.photoWaiverText;
+  el('refund').textContent = cfg.refundPolicy;
+  el('payNote').textContent = cfg.paymentMode==='stripe' ? 'Next you\'ll pay securely by card.' : 'No payment is taken on this page. Casey will email payment instructions.';
+  el('submit').textContent = cfg.paymentMode==='stripe' ? 'Continue to payment' : 'Register';
+  el('foot').textContent = cfg.organizer+' · Questions? '+cfg.contactEmail+' · '+cfg.contactPhone;
+  if(DEMO){ el('demoBar').hidden=false; }
+  if(showThanksFromUrl()) return;
+  campers=[newCamper()]; renderCampers();
+});
+</script>
+</body>
+</html>
