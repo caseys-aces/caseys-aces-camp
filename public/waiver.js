@@ -8,7 +8,7 @@
   }
   function when(iso, tz) {
     try {
-      return new Date(iso).toLocaleString('en-US', { timeZone: tz || 'America/Chicago', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+      return new Date(iso).toLocaleString('en-US', { timeZone: tz || 'America/New_York', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
     } catch (e) { return new Date(iso).toString(); }
   }
   function para(text) {
