@@ -443,7 +443,7 @@ api.config().then(function(cfg){
     '<p class="sub" style="margin-top:12px">Before care: email '+esc(cfg.contactEmail)+' or call '+esc(cfg.contactPhone)+' to arrange it.</p></div></div>';
   el('howHeard').innerHTML='<option value="">Choose one</option>'+cfg.heardOptions.map(function(h){return '<option>'+esc(h)+'</option>';}).join('');
   el('hoaName').textContent = cfg.hoaName;
-  el('weeksSub').textContent = 'Add each child, then tick the weeks they\'ll attend and pick 4 or 5 days for each week.';
+  el('weeksSub').textContent = 'Add each child, then tap the weeks they\'ll attend and pick 4 or 5 days for each week.';
   el('waiverText').textContent = cfg.waiverText;
   el('photoText').textContent = cfg.photoWaiverText;
   el('refund').textContent = cfg.refundPolicy;
