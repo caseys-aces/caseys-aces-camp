@@ -101,6 +101,8 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
 .errors ul{margin:0;padding-left:18px}
 .done{text-align:center;padding:40px 22px}
 .done h2{font-size:30px}
+.btn-waiver{display:inline-block;background:#17583a;color:#fff;text-decoration:none;font-weight:600;border-radius:99px;padding:12px 22px;margin-top:6px}
+.btn-waiver:hover{background:#1f6b45}
 .demo{background:var(--ball);color:#1d2a22;text-align:center;font-size:14px;padding:6px 16px;font-weight:500}
 .about{display:grid;grid-template-columns:1.2fr 1fr;gap:22px}
 .about h3{font-size:15px;margin:14px 0 6px}
@@ -392,16 +394,23 @@ function showDone(res, body){
     'Casey will email you payment instructions within a couple of days. Your spots are held for you.';
   el('app').innerHTML='<section class="card done"><h2>You\'re registered!</h2>'+
     '<p>Registration #'+res.id+' · Total '+money(res.total)+'</p><p>'+esc(pay)+'</p><p>'+esc(CFG.afterRegistering)+'</p>'+
-    '<p class="sub">Casey will contact you at '+esc(body.parent.email)+'. You may want to screenshot this page for your records.</p>'+
+    waiverButton(res.waiverUrl)+
+    '<p class="sub">Casey will contact you at '+esc(body.parent.email)+'.</p>'+
     '<button type="button" onclick="location.reload()">Register someone else</button></section>';
   window.scrollTo(0,0);
 }
 
+function waiverButton(url){
+  if(!url) return '';
+  return '<p><a class="btn-waiver" href="'+esc(url)+'" target="_blank" rel="noopener">Download your signed waivers</a></p>'+
+    '<p class="sub">Opens a copy of everything you signed. Choose "Save as PDF" to keep it.</p>';
+}
 function showThanksFromUrl(){
   var q=new URLSearchParams(location.search);
   if(location.pathname==='/thanks' && q.get('id')){
     el('app').innerHTML='<section class="card done"><h2>'+(q.get('paid')==='1'?'Thank you, you\'re all set!':'Payment not finished')+'</h2>'+
-      '<p>Registration #'+esc(q.get('id'))+'</p><p>'+(q.get('paid')==='1'?'Your payment went through and your weeks are booked.':'Your spots are saved but unpaid. Casey will follow up, or email '+esc(CFG.contactEmail)+'.')+'</p></section>';
+      '<p>Registration #'+esc(q.get('id'))+'</p><p>'+(q.get('paid')==='1'?'Your payment went through and your weeks are booked.':'Your spots are saved but unpaid. Casey will follow up, or email '+esc(CFG.contactEmail)+'.')+'</p>'+
+      (/^\d+$/.test(q.get('id')) && /^[0-9a-f]{32}$/.test(q.get('t')||'') ? waiverButton('/waiver/'+q.get('id')+'/'+q.get('t')) : '')+'</section>';
     return true;
   }
 }

@@ -17,6 +17,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const { priceRegistration } = require('./public/pricing.js');
+const { waiverDoc } = require('./public/waiver.js');
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'change-me';
@@ -338,7 +339,7 @@ async function syncSheet() {
   return sheetStatus;
 }
 
-const STATIC = { '/': 'index.html', '/admin': 'admin.html', '/pricing.js': 'pricing.js', '/thanks': 'index.html' };
+const STATIC = { '/': 'index.html', '/admin': 'admin.html', '/pricing.js': 'pricing.js', '/waiver.js': 'waiver.js', '/thanks': 'index.html' };
 
 // ---------- routes ----------
 const server = http.createServer(async (req, res) => {
@@ -353,12 +354,25 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && url.pathname === '/api/config') return send(res, 200, publicConfig());
 
+    // signed waivers: families open theirs with the private link; admins open anyone's
+    const wv = req.method === 'GET' && url.pathname.match(/^\/(admin\/)?waiver\/(\d+)(?:\/([0-9a-f]{32}))?$/);
+    if (wv) {
+      if (wv[1] && !isAdmin(req)) return needAdmin(res);
+      const row = db.prepare('SELECT id, created_at, data FROM registrations WHERE id = ?').get(Number(wv[2]));
+      const data = row ? JSON.parse(row.data) : null;
+      const ok = data && (wv[1] ? true : (wv[3] && data.waiverToken && crypto.timingSafeEqual(Buffer.from(wv[3]), Buffer.from(data.waiverToken))));
+      if (!ok) return send(res, 404, 'Not found. Check the link, or email ' + config.contactEmail, 'text/plain; charset=utf-8');
+      return send(res, 200, waiverDoc(config, { id: row.id, created_at: row.created_at, data }), 'text/html; charset=utf-8');
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/register') {
       const body = JSON.parse(await readBody(req) || '{}');
       const { errors, data } = validate(body);
       if (errors.length) return send(res, 400, { errors });
       const price = priceRegistration(config, data.isMember, data.campers, data.discountCode);
       const now = new Date().toISOString();
+      const waiverToken = crypto.randomBytes(16).toString('hex'); // private link for the family's copy of the signed waivers
+      data.waiverToken = waiverToken;
       db.exec('BEGIN IMMEDIATE');
       let id;
       try {
@@ -375,8 +389,8 @@ const server = http.createServer(async (req, res) => {
           mode: 'payment',
           customer_email: data.parent.email,
           client_reference_id: String(id),
-          success_url: `${PUBLIC_URL}/thanks?id=${id}&paid=1`,
-          cancel_url: `${PUBLIC_URL}/thanks?id=${id}&paid=0`,
+          success_url: `${PUBLIC_URL}/thanks?id=${id}&paid=1&t=${waiverToken}`,
+          cancel_url: `${PUBLIC_URL}/thanks?id=${id}&paid=0&t=${waiverToken}`,
           'line_items[0][quantity]': '1',
           'line_items[0][price_data][currency]': 'usd',
           'line_items[0][price_data][unit_amount]': String(Math.round(price.total * 100)),
@@ -385,7 +399,7 @@ const server = http.createServer(async (req, res) => {
         db.prepare('UPDATE registrations SET payment_ref = ? WHERE id = ?').run(session.id, id);
         return send(res, 200, { id, total: price.total, checkoutUrl: session.url });
       }
-      return send(res, 200, { id, total: price.total });
+      return send(res, 200, { id, total: price.total, waiverUrl: `/waiver/${id}/${waiverToken}` });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/stripe-webhook') {

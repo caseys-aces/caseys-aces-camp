@@ -7,7 +7,7 @@ import json, pathlib, re
 
 root = pathlib.Path(__file__).resolve().parent.parent
 cfg = json.loads((root / 'config.json').read_text())
-pricing = (root / 'public/pricing.js').read_text()
+pricing = (root / 'public/pricing.js').read_text() + '\n' + (root / 'public/waiver.js').read_text()
 index = (root / 'public/index.html').read_text()
 admin = (root / 'public/admin.html').read_text()
 
@@ -66,11 +66,13 @@ window.CAMP_DEMO_CONFIG = __CFG__;
       var d=db(), id=d.next++;
       d.regs.unshift({id:id, created_at:new Date().toISOString(), status:'unpaid', total:price.total, data:b,
         enrollments:price.lines.map(function(l){return {camper_index:l.camperIndex, week_id:l.weekId, option_id:l.optionId, amount:l.base};})});
-      save(d); return Promise.resolve({ok:true, body:{id:id, total:price.total}});
+      save(d); return Promise.resolve({ok:true, body:{id:id, total:price.total, waiverUrl:window.CAMP_DEMO_API.waiverUrl(id)}});
     },
     list: function(){ return Promise.resolve({me:{id:0,name:'Owner (master password)',role:'full',owner:true}, config:cfgWithSpots(), registrations:db().regs, sheet:{connected:true, ok:true, at:new Date().toISOString()}}); },
     sync: function(){ return new Promise(function(r){ setTimeout(r, 700); }); },
     update: function(id, body){ var d=db(); d.regs.forEach(function(r){ if(r.id==id && body.status && r.status!==body.status){ (d.log=d.log||[]).unshift({at:new Date().toISOString(),who:'Owner (master password)',action:'Registration #'+r.id+' ('+r.data.parent.firstName+' '+r.data.parent.lastName+'): '+r.status+' to '+body.status}); r.status=body.status; } }); save(d); return Promise.resolve(); },
+    waiverUrl: function(id){ var r=db().regs.filter(function(x){return x.id==id;})[0]; if(!r) return '#';
+      return URL.createObjectURL(new Blob([waiverDoc(window.CAMP_DEMO_CONFIG, r)], {type:'text/html'})); },
     users: function(){ var d=db(); if(!d.users){ d.users=[{id:1,username:'casey',name:'Casey McAfee',role:'full',active:1,created_at:new Date().toISOString(),created_by:'Owner (master password)',last_login:new Date().toISOString()},
         {id:2,username:'coach.sam',name:'Coach Sam',role:'view',active:1,created_at:new Date().toISOString(),created_by:'Casey McAfee',last_login:null}]; d.log=[]; save(d); }
       return Promise.resolve({users:d.users, log:d.log}); },

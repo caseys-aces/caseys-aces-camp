@@ -10,6 +10,7 @@ A small website where families register one or more children for one or more wee
 - HOA vs non-HOA pricing, automatic $20 sibling discount, discount codes (CASEYSACES, MEMBER at 10%), one discount per child (whichever is bigger), same as RegFox
 - Shows spots left per week and refuses sign-ups once a week is full
 - Health info (allergies, meds, physical and social/emotional notes), pickup list, emergency contact, waiver with typed signature, photo permission
+- After registering, a **Download your signed waivers** button opens the family's copy (waiver wording, their choices, drawn signature, date) ready to save as PDF. The link is private to that family. Casey can open any family's copy from the admin page.
 
 **For Casey (`/admin`)**
 - Totals: families, campers, camper-weeks, paid, still owed

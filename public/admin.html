@@ -68,6 +68,7 @@ var api = DEMO ? window.CAMP_DEMO_API : {
   update: function(id, body){ return fetch('/api/admin/registrations/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); },
   users: function(){ return fetch('/api/admin/users').then(function(r){return r.json();}); },
   post: function(path, body){ return fetch('/api/admin/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, body:j}; }); }); },
+  waiverUrl: function(id){ return '/admin/waiver/'+id; },
   csvUrl: function(week){ return '/api/admin/export.csv'+(week?'?week='+week:''); }
 };
 var state = {week:null, view:'roster', data:null, users:null, msg:null};
@@ -131,7 +132,7 @@ function render(){
       (regs.map(function(r){
         var cw=r.data.campers.map(function(c,i){ var ws=r.enrollments.filter(function(e){return e.camper_index===i;}).map(function(e){return cfg.weeks.find(function(w){return w.id===e.week_id;}).label.replace('Week ','W')+(e.option_id==='4day'?' (4d)':'');}); return esc(c.firstName)+': '+ws.join(', '); }).join('<br>');
         return '<tr><td>'+r.id+'</td><td><strong>'+esc(r.data.parent.lastName)+'</strong>, '+esc(r.data.parent.firstName)+'<br><span class="muted">'+esc(r.data.parent.email)+'</span></td><td>'+cw+'</td><td>'+(r.data.isMember?'Yes':'No')+'</td><td>'+money(r.total)+'</td>'+
-          '<td>'+(full?'<select data-status="'+r.id+'">'+['unpaid','paid','cancelled'].map(function(s){return '<option'+(r.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>':'<span class="pill '+r.status+'">'+r.status+'</span>')+'</td><td class="muted">'+new Date(r.created_at).toLocaleDateString()+'</td></tr>';
+          '<td>'+(full?'<select data-status="'+r.id+'">'+['unpaid','paid','cancelled'].map(function(s){return '<option'+(r.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>':'<span class="pill '+r.status+'">'+r.status+'</span>')+'</td><td class="muted">'+new Date(r.created_at).toLocaleDateString()+'<br><a href="'+(api.waiverUrl?api.waiverUrl(r.id):'#')+'" target="_blank" rel="noopener">Signed waivers</a></td></tr>';
       }).join('') || '<tr><td colspan="7" class="muted">No registrations yet.</td></tr>')+'</tbody></table>';
   }
   document.getElementById('table').innerHTML=html;
