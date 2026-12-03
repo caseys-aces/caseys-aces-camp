@@ -17,6 +17,7 @@ A small website where families register one or more children for one or more wee
 - Mark families paid / unpaid / cancelled
 - **Live Google Sheet in Casey's Drive**: every registration and payment change is copied there within seconds (Families tab, All campers tab, one tab per week). Setup guide: `google/SETUP.md`
 - Download any week, or everything, as a CSV backup
+- **Logins and activity** tab: give each person their own username and password, with full access (mark payments, manage logins) or view only (see rosters and health notes). Turn a login off or remove it at any time. A log shows who changed which payment or login and when.
 
 ## Changing prices, weeks, wording
 
@@ -31,6 +32,8 @@ ADMIN_PASSWORD=pick-a-good-one node server.js
 ```
 
 Then open http://localhost:3000 (family form) and http://localhost:3000/admin (any username, the password above).
+
+`ADMIN_PASSWORD` is the owner's master key: it works with any username that isn't one of the named logins. Keep it private and give everyone else a named login from the Logins and activity tab. Passwords for named logins are stored scrambled (scrypt), never as plain text. After 10 wrong passwords from one address, sign-in is blocked from there for 15 minutes.
 
 Data is saved in `data/camp.db` (a single file). Back it up.
 

@@ -49,6 +49,23 @@ CREATE TABLE IF NOT EXISTS enrollments (
   option_id TEXT NOT NULL,
   amount REAL NOT NULL,
   cancelled INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS admin_users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  pass_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'full',
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  created_by TEXT,
+  last_login TEXT
+);
+CREATE TABLE IF NOT EXISTS admin_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  who TEXT NOT NULL,
+  action TEXT NOT NULL
 );`);
 
 function spotsTaken() {
@@ -181,17 +198,75 @@ function readBody(req) {
     req.on('end', () => resolve(raw));
   });
 }
-function isAdmin(req) {
-  const h = req.headers.authorization || '';
-  if (!h.startsWith('Basic ')) return false;
-  const pass = Buffer.from(h.slice(6), 'base64').toString().split(':').slice(1).join(':');
-  const a = Buffer.from(pass), b = Buffer.from(ADMIN_PASSWORD);
+// ----- admin logins -----
+// The ADMIN_PASSWORD from Render is the owner's master key (any username).
+// Everyone else gets a named login, created on the admin page's Users tab.
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16);
+  return salt.toString('hex') + ':' + crypto.scryptSync(pw, salt, 32).toString('hex');
+}
+function checkPassword(pw, stored) {
+  const [salt, hash] = String(stored).split(':');
+  if (!salt || !hash) return false;
+  const a = crypto.scryptSync(pw, Buffer.from(salt, 'hex'), 32), b = Buffer.from(hash, 'hex');
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+const authCache = new Map();          // sha256(header) -> {user, until}
+const failures = new Map();           // ip -> {n, until}
+function clearAuthCache() { authCache.clear(); }
+function clientIp(req) { return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); }
+function adminUser(req) {
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Basic ')) return null;
+  const ip = clientIp(req), f = failures.get(ip);
+  if (f && f.n >= 10 && f.until > Date.now()) return null; // too many wrong passwords: wait 15 minutes
+  const key = crypto.createHash('sha256').update(h).digest('hex');
+  const hit = authCache.get(key);
+  if (hit && hit.until > Date.now()) return hit.user;
+  const decoded = Buffer.from(h.slice(6), 'base64').toString();
+  const username = decoded.split(':')[0].trim().toLowerCase();
+  const pass = decoded.split(':').slice(1).join(':');
+  let user = null;
+  const row = username ? db.prepare('SELECT * FROM admin_users WHERE username = ?').get(username) : null;
+  if (row) {
+    if (row.active && checkPassword(pass, row.pass_hash)) {
+      user = { id: row.id, username: row.username, name: row.name, role: row.role, owner: false };
+      db.prepare('UPDATE admin_users SET last_login = ? WHERE id = ?').run(new Date().toISOString(), row.id);
+    }
+  } else {
+    const a = Buffer.from(pass), b = Buffer.from(ADMIN_PASSWORD);
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) user = { id: 0, username: 'owner', name: 'Owner (master password)', role: 'full', owner: true };
+  }
+  if (!user) {
+    const cur = failures.get(ip);
+    failures.set(ip, { n: (cur && cur.until > Date.now() ? cur.n : 0) + 1, until: Date.now() + 15 * 60 * 1000 });
+    return null;
+  }
+  failures.delete(ip);
+  authCache.set(key, { user, until: Date.now() + 10 * 60 * 1000 });
+  return user;
+}
+function isAdmin(req) { return !!adminUser(req); }
 function needAdmin(res) {
   res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Camp admin"' });
   res.end('Password required');
 }
+function logAction(user, action) {
+  db.prepare('INSERT INTO admin_log (at, who, action) VALUES (?, ?, ?)').run(new Date().toISOString(), user.name, action.slice(0, 500));
+}
+function listUsers() {
+  return db.prepare('SELECT id, username, name, role, active, created_at, created_by, last_login FROM admin_users ORDER BY name').all();
+}
+function userErrors(b, creating) {
+  const e = [];
+  if (creating && !/^[a-z0-9._-]{2,40}$/.test(b.username || '')) e.push('Username: 2 to 40 letters, numbers, dots or dashes, no spaces.');
+  if (creating && b.username === 'owner') e.push('That username is reserved.');
+  if (creating && !b.name) e.push('Please give their name.');
+  if ((creating || b.password != null) && String(b.password || '').length < 8) e.push('Password must be at least 8 characters.');
+  if (b.role != null && !['full', 'view'].includes(b.role)) e.push('Pick full access or view only.');
+  return e;
+}
+
 const csvCell = v => {
   let s = v == null ? '' : String(v);
   if (/^[=+\-@]/.test(s)) s = "'" + s; // stop spreadsheet formula injection
@@ -326,19 +401,81 @@ const server = http.createServer(async (req, res) => {
 
     // ----- admin -----
     if (url.pathname.startsWith('/api/admin/')) {
-      if (!isAdmin(req)) return needAdmin(res);
+      const me = adminUser(req);
+      if (!me) return needAdmin(res);
+      const full = me.role === 'full';
       if (req.method === 'GET' && url.pathname === '/api/admin/registrations')
-        return send(res, 200, { config: publicConfig(), registrations: allRegistrations(),
+        return send(res, 200, { me, config: publicConfig(), registrations: allRegistrations(),
           sheet: { connected: !!GOOGLE_SHEET_URL, ...sheetStatus } });
       if (req.method === 'POST' && url.pathname === '/api/admin/sync-sheet') return send(res, 200, await syncSheet());
 
+      // users and activity log
+      if (req.method === 'GET' && url.pathname === '/api/admin/users') {
+        if (!full) return send(res, 403, { errors: ['View-only logins cannot manage users.'] });
+        return send(res, 200, { users: listUsers(), log: db.prepare('SELECT at, who, action FROM admin_log ORDER BY id DESC LIMIT 100').all() });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/admin/users') {
+        if (!full) return send(res, 403, { errors: ['View-only logins cannot manage users.'] });
+        const b = JSON.parse(await readBody(req) || '{}');
+        b.username = String(b.username || '').trim().toLowerCase(); b.name = String(b.name || '').trim().slice(0, 80);
+        b.role = b.role || 'full';
+        const e = userErrors(b, true);
+        if (!e.length && db.prepare('SELECT 1 FROM admin_users WHERE username = ?').get(b.username)) e.push('That username is already taken.');
+        if (e.length) return send(res, 400, { errors: e });
+        db.prepare('INSERT INTO admin_users (username, name, pass_hash, role, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(b.username, b.name, hashPassword(b.password), b.role, new Date().toISOString(), me.name);
+        logAction(me, `Added login "${b.username}" for ${b.name} (${b.role === 'full' ? 'full access' : 'view only'})`);
+        return send(res, 200, { ok: true });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/admin/my-password') {
+        if (me.owner) return send(res, 400, { errors: ['The master password is changed in Render (Environment, ADMIN_PASSWORD).'] });
+        const b = JSON.parse(await readBody(req) || '{}');
+        const row = db.prepare('SELECT pass_hash FROM admin_users WHERE id = ?').get(me.id);
+        if (!checkPassword(String(b.current || ''), row.pass_hash)) return send(res, 400, { errors: ['Your current password is not right.'] });
+        const e = userErrors({ password: b.password }, false);
+        if (e.length) return send(res, 400, { errors: e });
+        db.prepare('UPDATE admin_users SET pass_hash = ? WHERE id = ?').run(hashPassword(b.password), me.id);
+        clearAuthCache(); logAction(me, 'Changed their own password');
+        return send(res, 200, { ok: true });
+      }
+      const um = url.pathname.match(/^\/api\/admin\/users\/(\d+)(\/delete)?$/);
+      if (req.method === 'POST' && um) {
+        if (!full) return send(res, 403, { errors: ['View-only logins cannot manage users.'] });
+        const row = db.prepare('SELECT * FROM admin_users WHERE id = ?').get(Number(um[1]));
+        if (!row) return send(res, 404, { errors: ['No such login.'] });
+        if (row.id === me.id) return send(res, 400, { errors: ['You cannot change or remove your own login here. Ask another full-access person, or use the master password.'] });
+        if (um[2]) {
+          db.prepare('DELETE FROM admin_users WHERE id = ?').run(row.id);
+          clearAuthCache(); logAction(me, `Removed login "${row.username}" (${row.name})`);
+          return send(res, 200, { ok: true });
+        }
+        const b = JSON.parse(await readBody(req) || '{}');
+        const e = userErrors(b, false);
+        if (e.length) return send(res, 400, { errors: e });
+        const did = [];
+        if (b.role != null && b.role !== row.role) { db.prepare('UPDATE admin_users SET role = ? WHERE id = ?').run(b.role, row.id); did.push(b.role === 'full' ? 'gave full access' : 'set to view only'); }
+        if (b.active != null && !!b.active !== !!row.active) { db.prepare('UPDATE admin_users SET active = ? WHERE id = ?').run(b.active ? 1 : 0, row.id); did.push(b.active ? 'turned on' : 'turned off'); }
+        if (b.password != null) { db.prepare('UPDATE admin_users SET pass_hash = ? WHERE id = ?').run(hashPassword(b.password), row.id); did.push('reset password'); }
+        clearAuthCache();
+        if (did.length) logAction(me, `Login "${row.username}" (${row.name}): ${did.join(', ')}`);
+        return send(res, 200, { ok: true });
+      }
+
       const m = url.pathname.match(/^\/api\/admin\/registrations\/(\d+)$/);
       if (req.method === 'POST' && m) {
+        if (!full) return send(res, 403, { errors: ['View-only logins cannot change registrations.'] });
         const body = JSON.parse(await readBody(req) || '{}');
-        if (['unpaid', 'paid', 'cancelled'].includes(body.status))
-          db.prepare('UPDATE registrations SET status = ? WHERE id = ?').run(body.status, Number(m[1]));
-        if (typeof body.notes === 'string')
-          db.prepare('UPDATE registrations SET notes = ? WHERE id = ?').run(body.notes.slice(0, 2000), Number(m[1]));
+        const reg = db.prepare('SELECT id, status, data FROM registrations WHERE id = ?').get(Number(m[1]));
+        if (!reg) return send(res, 404, { errors: ['No such registration.'] });
+        const fam = (() => { try { const p = JSON.parse(reg.data).parent; return p.firstName + ' ' + p.lastName; } catch { return ''; } })();
+        if (['unpaid', 'paid', 'cancelled'].includes(body.status) && body.status !== reg.status) {
+          db.prepare('UPDATE registrations SET status = ? WHERE id = ?').run(body.status, reg.id);
+          logAction(me, `Registration #${reg.id} (${fam}): ${reg.status} to ${body.status}`);
+        }
+        if (typeof body.notes === 'string') {
+          db.prepare('UPDATE registrations SET notes = ? WHERE id = ?').run(body.notes.slice(0, 2000), reg.id);
+          logAction(me, `Registration #${reg.id} (${fam}): edited notes`);
+        }
         syncSheetSoon();
         return send(res, 200, { ok: true });
       }

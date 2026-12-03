@@ -37,12 +37,20 @@ button.btn.primary,a.btn.primary{background:var(--brand);color:var(--brand-ink);
 .sheetbox{text-align:right}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;margin:10px 0 4px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+input[type=text],input[type=password]{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;width:100%}
+.err{color:var(--bad);font-size:14px;margin:6px 0}
+.okmsg{color:var(--brand);font-size:14px;margin:6px 0}
+h3{font-family:Fraunces,Georgia,serif;font-size:18px;margin:22px 0 4px}
+h3:first-child{margin-top:0}
+.who{font-size:13px;margin-top:4px}
 .tabs button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="row"><div><h1 id="title">Camp admin</h1><div class="muted">Registrations, rosters and payments</div></div>
+  <div class="row"><div><h1 id="title">Camp admin</h1><div class="muted">Registrations, rosters and payments</div><div class="who muted" id="who"></div></div>
     <div class="sheetbox"><div id="sheetState" class="muted">Google Sheet: checking…</div>
       <div class="row" style="justify-content:flex-end;margin-top:6px"><button id="syncNow" class="btn primary" type="button">Sync to Google Sheet now</button>
       <a class="btn" id="exportAll" href="#">Download CSV</a></div></div></div>
@@ -58,9 +66,11 @@ var api = DEMO ? window.CAMP_DEMO_API : {
   list: function(){ return fetch('/api/admin/registrations').then(function(r){return r.json();}); },
   sync: function(){ return fetch('/api/admin/sync-sheet',{method:'POST'}).then(function(r){return r.json();}); },
   update: function(id, body){ return fetch('/api/admin/registrations/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); },
+  users: function(){ return fetch('/api/admin/users').then(function(r){return r.json();}); },
+  post: function(path, body){ return fetch('/api/admin/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, body:j}; }); }); },
   csvUrl: function(week){ return '/api/admin/export.csv'+(week?'?week='+week:''); }
 };
-var state = {week:null, view:'roster', data:null};
+var state = {week:null, view:'roster', data:null, users:null, msg:null};
 var esc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
 var money = function(n){ var f=Number(n)%1?2:0; return '$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:f,maximumFractionDigits:f}); };
 var fmt = function(s){ return new Date(s+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}); };
@@ -69,7 +79,9 @@ function age(dob,on){ var b=new Date(dob+'T00:00:00'),d=new Date(on+'T00:00:00')
 function load(){ api.list().then(function(d){ state.data=d; render(); }); }
 
 function render(){
-  var cfg=state.data.config, regs=state.data.registrations;
+  var cfg=state.data.config, regs=state.data.registrations, me=state.data.me||{role:'full',name:'',owner:true}, full=me.role==='full';
+  document.getElementById('who').innerHTML = 'Signed in as <strong>'+esc(me.name)+'</strong>'+(full?'':' (view only)')+
+    (me.owner?'':' · <a href="#" data-view="me">Change my password</a>');
   document.getElementById('title').textContent = cfg.campName+' '+cfg.year+' · Admin';
   var live=regs.filter(function(r){return r.status!=='cancelled';});
   var campers=live.reduce(function(s,r){return s+r.data.campers.length;},0);
@@ -93,10 +105,13 @@ function render(){
   document.getElementById('tabs').innerHTML =
     '<button data-view="roster" class="'+(state.view==='roster'?'on':'')+'">'+(state.week?'Roster: '+esc(cfg.weeks.find(function(w){return w.id===state.week;}).label):'All campers')+'</button>'+
     '<button data-view="families" class="'+(state.view==='families'?'on':'')+'">Families and payments</button>'+
+    (full?'<button data-view="users" class="'+(state.view==='users'?'on':'')+'">Logins and activity</button>':'')+
     (state.week?'<button data-week="">Show all weeks</button> <a class="btn" href="'+(api.csvUrl?api.csvUrl(state.week):'#')+'">Download this week (CSV)</a>':'');
 
   var html;
-  if(state.view==='roster'){
+  if(state.view==='users'){ html=usersHtml(me); }
+  else if(state.view==='me'){ html=meHtml(); }
+  else if(state.view==='roster'){
     var rows=[];
     regs.forEach(function(r){ if(r.status==='cancelled') return; r.enrollments.forEach(function(e){
       if(state.week && e.week_id!==state.week) return;
@@ -116,20 +131,72 @@ function render(){
       (regs.map(function(r){
         var cw=r.data.campers.map(function(c,i){ var ws=r.enrollments.filter(function(e){return e.camper_index===i;}).map(function(e){return cfg.weeks.find(function(w){return w.id===e.week_id;}).label.replace('Week ','W')+(e.option_id==='4day'?' (4d)':'');}); return esc(c.firstName)+': '+ws.join(', '); }).join('<br>');
         return '<tr><td>'+r.id+'</td><td><strong>'+esc(r.data.parent.lastName)+'</strong>, '+esc(r.data.parent.firstName)+'<br><span class="muted">'+esc(r.data.parent.email)+'</span></td><td>'+cw+'</td><td>'+(r.data.isMember?'Yes':'No')+'</td><td>'+money(r.total)+'</td>'+
-          '<td><select data-status="'+r.id+'">'+['unpaid','paid','cancelled'].map(function(s){return '<option'+(r.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></td><td class="muted">'+new Date(r.created_at).toLocaleDateString()+'</td></tr>';
+          '<td>'+(full?'<select data-status="'+r.id+'">'+['unpaid','paid','cancelled'].map(function(s){return '<option'+(r.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>':'<span class="pill '+r.status+'">'+r.status+'</span>')+'</td><td class="muted">'+new Date(r.created_at).toLocaleDateString()+'</td></tr>';
       }).join('') || '<tr><td colspan="7" class="muted">No registrations yet.</td></tr>')+'</tbody></table>';
   }
   document.getElementById('table').innerHTML=html;
 }
+function when(s){ return s?new Date(s).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'never'; }
+function msgHtml(){ var m=state.msg; state.msg=null; if(!m) return ''; return '<div class="'+(m.ok?'okmsg':'err')+'">'+m.text.map(esc).join('<br>')+'</div>'; }
+function usersHtml(me){
+  if(!state.users){ loadUsers(); return '<span class="muted">Loading…</span>'; }
+  var u=state.users.users, log=state.users.log;
+  return '<h3>Logins</h3><p class="muted" style="margin:0 0 8px">Give each person their own login. <strong>Full access</strong> can mark payments and manage logins. <strong>View only</strong> can see rosters and health notes but change nothing. Turn a login off to lock someone out without deleting them.</p>'+
+    msgHtml()+
+    '<table><thead><tr><th>Name</th><th>Username</th><th>Access</th><th>Last signed in</th><th>Added</th><th></th></tr></thead><tbody>'+
+    '<tr><td><strong>Owner (master password)</strong></td><td class="muted">any</td><td>Full</td><td class="muted">n/a</td><td class="muted">Set in Render</td><td class="muted">Keep this one private</td></tr>'+
+    u.map(function(x){
+      var self=x.id===me.id;
+      return '<tr'+(x.active?'':' style="opacity:.55"')+'><td><strong>'+esc(x.name)+'</strong>'+(x.active?'':' <span class="pill cancelled">off</span>')+'</td><td>'+esc(x.username)+'</td>'+
+        '<td>'+(self?(x.role==='full'?'Full':'View only'):'<select data-role="'+x.id+'"><option value="full"'+(x.role==='full'?' selected':'')+'>Full</option><option value="view"'+(x.role==='view'?' selected':'')+'>View only</option></select>')+'</td>'+
+        '<td class="muted">'+when(x.last_login)+'</td><td class="muted">'+when(x.created_at)+(x.created_by?'<br>by '+esc(x.created_by):'')+'</td>'+
+        '<td>'+(self?'<span class="muted">This is you</span>':'<div class="row" style="justify-content:flex-start"><button data-reset="'+x.id+'">Reset password</button><button data-active="'+x.id+'" data-on="'+(x.active?0:1)+'">'+(x.active?'Turn off':'Turn on')+'</button><button data-del="'+x.id+'" data-name="'+esc(x.name)+'">Remove</button></div>')+'</td></tr>';
+    }).join('')+'</tbody></table>'+
+    '<h3>Add a login</h3><form class="form" id="addUser"><label>Their name<input type="text" name="name" placeholder="Jordan Smith" required></label>'+
+    '<label>Username<input type="text" name="username" placeholder="jordan" autocapitalize="off" required></label>'+
+    '<label>Password (8+ characters)<input type="text" name="password" autocomplete="off" required></label>'+
+    '<label>Access<select name="role"><option value="full">Full access</option><option value="view">View only</option></select></label>'+
+    '<button class="btn primary" type="submit">Add login</button></form>'+
+    '<p class="muted" style="font-size:13px">Send them the site address, their username and password. They can change the password after signing in.</p>'+
+    '<h3>Recent activity</h3><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>'+
+    (log.map(function(l){ return '<tr><td class="muted" style="white-space:nowrap">'+when(l.at)+'</td><td>'+esc(l.who)+'</td><td>'+esc(l.action)+'</td></tr>'; }).join('')||'<tr><td colspan="3" class="muted">Nothing yet. Payment changes and login changes will show here.</td></tr>')+'</tbody></table>';
+}
+function meHtml(){
+  return '<h3>Change my password</h3>'+msgHtml()+'<form class="form" id="myPw"><label>Current password<input type="password" name="current" required></label>'+
+    '<label>New password (8+ characters)<input type="password" name="password" required></label><button class="btn primary" type="submit">Change password</button></form>'+
+    '<p class="muted" style="font-size:13px">Your browser will ask you to sign in again with the new password.</p>';
+}
+function loadUsers(){ api.users().then(function(d){ state.users=d; render(); }); }
+function afterUserChange(r, okText){
+  state.msg = r.ok ? {ok:true, text:[okText]} : {ok:false, text:(r.body.errors||['Something went wrong.'])};
+  state.users=null; render();
+}
 function stat(l,v){ return '<div class="stat"><span class="muted">'+l+'</span><b>'+v+'</b></div>'; }
 
 document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-reset],[data-active],[data-del]');
+  if(b){
+    if(b.dataset.reset){ var pw=prompt('New password for this login (8+ characters):'); if(!pw) return;
+      api.post('users/'+b.dataset.reset,{password:pw}).then(function(r){ afterUserChange(r,'Password reset. Send them the new one.'); }); }
+    else if(b.dataset.active){ api.post('users/'+b.dataset.active,{active:b.dataset.on==='1'}).then(function(r){ afterUserChange(r, b.dataset.on==='1'?'Login turned on.':'Login turned off. They can no longer sign in.'); }); }
+    else if(b.dataset.del){ if(!confirm('Remove the login for '+b.dataset.name+'? This cannot be undone (you can add them again later).')) return;
+      api.post('users/'+b.dataset.del+'/delete').then(function(r){ afterUserChange(r,'Login removed.'); }); }
+    return;
+  }
   var t=e.target.closest('[data-week],[data-view]'); if(!t) return;
-  if(t.dataset.view){ state.view=t.dataset.view; }
+  e.preventDefault();
+  if(t.dataset.view){ state.view=t.dataset.view; if(t.dataset.view==='users') state.users=null; }
   if(t.dataset.week!==undefined){ state.week=t.dataset.week||null; state.view='roster'; }
   render();
 });
+document.addEventListener('submit',function(e){
+  var f=e.target; e.preventDefault(); var d={}; new FormData(f).forEach(function(v,k){ d[k]=String(v).trim(); });
+  if(f.id==='addUser') api.post('users',d).then(function(r){ afterUserChange(r,'Login added for '+d.name+'. Username: '+d.username.toLowerCase()); });
+  if(f.id==='myPw') api.post('my-password',{current:d.current,password:d.password}).then(function(r){
+    state.msg = r.ok ? {ok:true,text:['Password changed. Use the new one next time you sign in.']} : {ok:false,text:r.body.errors||['Something went wrong.']}; render(); });
+});
 document.addEventListener('change',function(e){
+  if(e.target.dataset.role){ api.post('users/'+e.target.dataset.role,{role:e.target.value}).then(function(r){ afterUserChange(r,'Access updated.'); }); return; }
   if(e.target.dataset.status){ api.update(e.target.dataset.status,{status:e.target.value}).then(load); }
 });
 document.getElementById('syncNow').onclick=function(){ var b=this; b.disabled=true; b.textContent='Syncing…';

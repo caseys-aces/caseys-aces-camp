@@ -68,9 +68,20 @@ window.CAMP_DEMO_CONFIG = __CFG__;
         enrollments:price.lines.map(function(l){return {camper_index:l.camperIndex, week_id:l.weekId, option_id:l.optionId, amount:l.base};})});
       save(d); return Promise.resolve({ok:true, body:{id:id, total:price.total}});
     },
-    list: function(){ return Promise.resolve({config:cfgWithSpots(), registrations:db().regs, sheet:{connected:true, ok:true, at:new Date().toISOString()}}); },
+    list: function(){ return Promise.resolve({me:{id:0,name:'Owner (master password)',role:'full',owner:true}, config:cfgWithSpots(), registrations:db().regs, sheet:{connected:true, ok:true, at:new Date().toISOString()}}); },
     sync: function(){ return new Promise(function(r){ setTimeout(r, 700); }); },
-    update: function(id, body){ var d=db(); d.regs.forEach(function(r){ if(r.id==id && body.status) r.status=body.status; }); save(d); return Promise.resolve(); },
+    update: function(id, body){ var d=db(); d.regs.forEach(function(r){ if(r.id==id && body.status && r.status!==body.status){ (d.log=d.log||[]).unshift({at:new Date().toISOString(),who:'Owner (master password)',action:'Registration #'+r.id+' ('+r.data.parent.firstName+' '+r.data.parent.lastName+'): '+r.status+' to '+body.status}); r.status=body.status; } }); save(d); return Promise.resolve(); },
+    users: function(){ var d=db(); if(!d.users){ d.users=[{id:1,username:'casey',name:'Casey McAfee',role:'full',active:1,created_at:new Date().toISOString(),created_by:'Owner (master password)',last_login:new Date().toISOString()},
+        {id:2,username:'coach.sam',name:'Coach Sam',role:'view',active:1,created_at:new Date().toISOString(),created_by:'Casey McAfee',last_login:null}]; d.log=[]; save(d); }
+      return Promise.resolve({users:d.users, log:d.log}); },
+    post: function(path, body){ var d=db(); d.users=d.users||[]; d.log=d.log||[];
+      var m=path.match(/^users\/(\d+)(\/delete)?$/), now=new Date().toISOString();
+      if(path==='users'){ if(!body.name||!body.username||String(body.password||'').length<8) return Promise.resolve({ok:false, body:{errors:['Fill in name, username and a password of 8+ characters.']}});
+        d.users.push({id:Date.now(),username:body.username.toLowerCase(),name:body.name,role:body.role,active:1,created_at:now,created_by:'Owner (master password)',last_login:null});
+        d.log.unshift({at:now,who:'Owner (master password)',action:'Added login "'+body.username.toLowerCase()+'" for '+body.name}); }
+      else if(m){ d.users=d.users.filter(function(u){ if(u.id!=m[1]) return true; if(m[2]) { d.log.unshift({at:now,who:'Owner (master password)',action:'Removed login "'+u.username+'"'}); return false; }
+          if(body.role) u.role=body.role; if(body.active!=null) u.active=body.active?1:0; d.log.unshift({at:now,who:'Owner (master password)',action:'Changed login "'+u.username+'"'}); return true; }); }
+      save(d); return Promise.resolve({ok:true, body:{ok:true}}); },
     reset: function(){ try{ localStorage.removeItem(KEY); }catch(e){} mem=null; }
   };
 })();
