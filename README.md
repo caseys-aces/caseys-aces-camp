@@ -37,6 +37,10 @@ Then open http://localhost:3000 (family form) and http://localhost:3000/admin (a
 
 Data is saved in `data/camp.db` (a single file). Back it up.
 
+## Deploying
+
+The live site runs on Render. Pushing to `main` on GitHub should deploy it automatically within a couple of minutes (Render: service > Settings > Auto-Deploy: On Commit). If a change doesn't show up, use Manual Deploy > Deploy latest commit in Render.
+
 ## Payments
 
 - **Default:** no card payment on the site. Families are told Casey will send payment instructions, and Casey marks them paid in the admin page.
