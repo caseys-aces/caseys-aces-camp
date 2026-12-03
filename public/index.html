@@ -137,7 +137,7 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
 <div class="demo" id="demoBar" hidden>Preview only. Nothing here is real or saved anywhere but this browser. <a href="#" id="toAdmin">See Casey's admin view</a></div>
 <header><div class="wrap">
   <div>
-    <h1 id="campName">Casey's Aces<small>Summer Tennis Camp</small></h1>
+    <h1 id="campName">Casey's Aces<small>Summer Tennis Camp <span id="campYear">2027</span></small></h1>
     <div class="facts" id="facts"></div>
   </div>
   <svg class="court" viewBox="0 0 520 330" role="img" aria-label="Tennis court with a rolling ball">
@@ -443,8 +443,9 @@ var sigRO=new ResizeObserver(function(){ if(!sigDrawn) sigSize(); }); sigRO.obse
 api.config().then(function(cfg){
   CFG=cfg;
   document.title = cfg.campName + ' ' + cfg.year;
+  el('campYear').textContent = cfg.year;
   var minP=Math.min.apply(null,cfg.options.map(function(o){return o.price.member;}));
-  el('facts').innerHTML = '<span><b>'+cfg.year+'</b> season</span><span>Ages '+cfg.ageMin+'–'+cfg.ageMax+'</span><span>'+cfg.weeks.length+' weeks · '+fmtDate(cfg.weeks[0].start)+'–'+fmtDate(cfg.weeks[cfg.weeks.length-1].end)+'</span><span>9 AM–1 PM</span><span>From <b>'+money(minP)+'</b>/week</span>';
+  el('facts').innerHTML = '<span>Ages '+cfg.ageMin+'–'+cfg.ageMax+'</span><span>'+cfg.weeks.length+' weeks · '+fmtDate(cfg.weeks[0].start)+'–'+fmtDate(cfg.weeks[cfg.weeks.length-1].end)+'</span><span>9 AM–1 PM</span><span>From <b>'+money(minP)+'</b>/week</span>';
   var o5=cfg.options[0], o4=cfg.options[1];
   el('about').innerHTML='<div class="about"><div><h2>Summer tennis, made fun</h2><p>'+esc(cfg.intro)+'</p>'+
     '<h3>Pricing per week</h3><div class="price-grid"><span></span><b>'+esc(cfg.hoaName)+'</b><b>Non-'+esc(cfg.hoaName)+'</b>'+
