@@ -40,9 +40,11 @@ header h1 small{display:block;font-size:.42em;letter-spacing:.02em;color:#d7ea3a
 .facts span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px;white-space:nowrap}
 .facts span b{color:#d7ea3a}
 .court{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 24px rgba(0,0,0,.25))}
-.court .ballg{animation:bounce 2.6s cubic-bezier(.4,0,.6,1) infinite;transform-origin:center}
-@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
-@media (prefers-reduced-motion:reduce){.court .ballg{animation:none}}
+.court .roll{animation:roll 3.4s ease-in-out infinite alternate}
+.court .spin{animation:spin 3.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes roll{from{transform:translateX(-122px)}to{transform:translateX(122px)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(580deg)}}
+@media (prefers-reduced-motion:reduce){.court .roll,.court .spin{animation:none}}
 @media (max-width:760px){header .wrap{grid-template-columns:minmax(0,1fr);padding-bottom:56px}.court{max-width:460px;margin:8px auto 0}}
 .ball{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--ball);margin-left:.2em;vertical-align:.05em}
 main{max-width:900px;margin:-40px auto 120px;padding:0 16px;position:relative}
@@ -137,7 +139,7 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
     <h1 id="campName">Casey's Aces<small>Summer Tennis Camp</small></h1>
     <div class="facts" id="facts"></div>
   </div>
-  <svg class="court" viewBox="0 0 520 330" role="img" aria-label="Tennis court with a bouncing ball">
+  <svg class="court" viewBox="0 0 520 330" role="img" aria-label="Tennis court with a rolling ball">
     <defs>
       <radialGradient id="ballGrad" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#f3fb9a"/><stop offset=".55" stop-color="#d7ea3a"/><stop offset="1" stop-color="#a9bd1c"/></radialGradient>
       <linearGradient id="courtGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a7fc0"/><stop offset="1" stop-color="#2a68a6"/></linearGradient>
@@ -159,10 +161,12 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
       <rect x="112" y="150" width="296" height="6" fill="#fff"/>
       <rect x="106" y="146" width="7" height="40" rx="2" fill="#d9dee0"/><rect x="407" y="146" width="7" height="40" rx="2" fill="#d9dee0"/>
     </g>
-    <ellipse cx="330" cy="262" rx="26" ry="7" fill="#14241b" opacity=".25"/>
-    <g class="ballg">
-      <circle cx="330" cy="222" r="34" fill="url(#ballGrad)"/>
-      <path d="M301 206c18 4 30 18 30 40M359 238c-18-4-30-18-30-40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+    <g class="roll">
+      <ellipse cx="260" cy="272" rx="19" ry="5" fill="#14241b" opacity=".28"/>
+      <g class="spin"><g transform="translate(260 248) scale(.7) translate(-330 -222)">
+        <circle cx="330" cy="222" r="34" fill="url(#ballGrad)"/>
+        <path d="M301 206c18 4 30 18 30 40M359 238c-18-4-30-18-30-40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+      </g></g>
     </g>
   </svg>
 </div></header>
