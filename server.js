@@ -82,6 +82,7 @@ function publicConfig() {
   return {
     ...config,
     paymentMode: STRIPE_KEY ? 'stripe' : 'offline',
+    version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7),
     weeks: config.weeks.map(w => ({ ...w, spotsLeft: Math.max(0, w.capacity - (taken[w.id] || 0)) }))
   };
 }
