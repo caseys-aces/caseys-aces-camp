@@ -39,6 +39,13 @@ header h1 small{display:block;font-size:.42em;letter-spacing:.02em;color:#d7ea3a
 .facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .facts span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px;white-space:nowrap}
 .facts span b{color:#d7ea3a}
+.sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px;max-width:560px}
+.sites:empty{display:none}
+.site{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 14px;line-height:1.35}
+.site b{display:block;font-size:17px}
+.site .ages{color:#d7ea3a;font-weight:600;font-size:14px}
+.site a{color:#fff;font-size:14px;text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:3px}
+.site a:hover{text-decoration-color:#d7ea3a}
 .court{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 24px rgba(0,0,0,.25))}
 .court .roll{animation:roll 3.4s ease-in-out infinite alternate}
 .court .spin{animation:spin 3.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
@@ -144,6 +151,7 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
   <div>
     <h1 id="campName">Casey's Aces<small>Summer Tennis Camp <span id="campYear">2027</span></small></h1>
     <div class="facts" id="facts"></div>
+    <div class="sites" id="sites"></div>
   </div>
   <svg class="court" viewBox="0 0 520 330" role="img" aria-label="Tennis court with a rolling ball">
     <defs>
@@ -474,7 +482,11 @@ api.config().then(function(cfg){
   el('campYear').textContent = cfg.year;
   var minP=Math.min.apply(null,cfg.options.map(function(o){return o.price.member;}));
   var starts=cfg.weeks.map(function(w){return w.start;}).sort(), ends=cfg.weeks.map(function(w){return w.end;}).sort(), nWeeks=starts.filter(function(x,k){return starts.indexOf(x)===k;}).length;
-  el('facts').innerHTML = '<span>Ages '+cfg.ageMin+'–'+cfg.ageMax+'</span>'+(cfg.sites.length>1?'<span>'+cfg.sites.length+' sites</span>':'')+'<span>'+nWeeks+' weeks · '+fmtDate(starts[0])+'–'+fmtDate(ends[ends.length-1])+'</span><span>9 AM–1 PM</span><span>From <b>'+money(minP)+'</b>/week</span>';
+  el('facts').innerHTML = (cfg.sites.length>1?'':'<span>Ages '+cfg.ageMin+'–'+cfg.ageMax+'</span>')+'<span>'+nWeeks+' weeks · '+fmtDate(starts[0])+'–'+fmtDate(ends[ends.length-1])+'</span><span>9 AM–1 PM</span><span>From <b>'+money(minP)+'</b>/week</span>';
+  el('sites').innerHTML = cfg.sites.length>1 ? cfg.sites.map(function(st){
+    return '<div class="site"><b>'+esc(st.name)+'</b><span class="ages">Ages '+st.ageMin+'–'+st.ageMax+'</span>'+
+      (st.location?'<br><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(st.location)+'" target="_blank" rel="noopener">'+esc(st.location)+'</a>':'')+'</div>';
+  }).join('') : '';
   var o5=cfg.options[0], o4=cfg.options[1];
   el('about').innerHTML='<div class="about"><div><h2>Summer tennis, made fun</h2><p>'+esc(cfg.intro)+'</p>'+
     '<h3>Pricing per week</h3><div class="price-grid"><span></span><b>'+esc(cfg.hoaName)+'</b><b>Non-'+esc(cfg.hoaName)+'</b>'+

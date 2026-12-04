@@ -86,14 +86,14 @@
     {
       "id": "site1",
       "name": "Edenwilde",
-      "location": "",
+      "location": "155 Wilde Green Dr, Roswell, GA 30075",
       "ageMin": 4,
       "ageMax": 10
     },
     {
       "id": "site2",
       "name": "Jefferson Township",
-      "location": "",
+      "location": "4151 Jefferson Township Pkwy, Marietta, GA 30066",
       "ageMin": 10,
       "ageMax": 16
     }
