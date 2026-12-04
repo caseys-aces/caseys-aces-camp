@@ -560,7 +560,7 @@ function weeksBlock(i){
   if(multi) html+='<p class="sub site-note">'+(c.firstName?esc(c.firstName):'This camper')+' will be '+age+' on '+firstDay+'. '+
     (sites.length>1?'That fits both sites, so pick weeks at either one (not the same week at both).':'That fits '+esc(sites[0].name)+'.')+'</p>';
   sites.forEach(function(site){
-    if(multi) html+='<div class="site-head"><strong>'+esc(site.name)+'</strong> <span>Ages '+site.ageMin+'–'+site.ageMax+(site.location?' · '+esc(site.location):'')+'</span></div>';
+    if(multi) html+='<div class="site-head"><strong>'+esc(site.name)+'</strong> <span>Ages '+site.ageMin+'–'+site.ageMax+'</span></div>';
     html+='<div class="weeks">'+CFG.weeks.filter(function(w){return w.site===site.id;}).map(function(w){return weekTile(i,c,w);}).join('')+'</div>';
   });
   return html;
