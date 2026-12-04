@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
-const { priceRegistration } = require('./public/pricing.js');
+const { priceRegistration, prepareConfig, eligibleSites } = require('./public/pricing.js');
 const { waiverDoc } = require('./public/waiver.js');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -28,7 +28,7 @@ const GOOGLE_SHEET_URL = process.env.GOOGLE_SHEET_URL || '';
 const GOOGLE_SHEET_SECRET = process.env.GOOGLE_SHEET_SECRET || '';
 const PUBLIC_URL = (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 
-const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
+const config = prepareConfig(JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')));
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'camp.db'));
@@ -134,21 +134,23 @@ function validate(body) {
     if (!c.firstName || !c.lastName) errors.push(`Camper ${i + 1}: first and last name are required.`);
     if (!c.gender) errors.push(`${n}: please choose a gender.`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.dob)) errors.push(`${n}: date of birth is required.`);
-    else {
-      const age = ageOn(c.dob, config.ageAsOf);
-      if (age < config.ageMin || age > config.ageMax) errors.push(`${n}: camp is for ages ${config.ageMin} to ${config.ageMax} (as of ${config.ageAsOf}).`);
+    else if (!eligibleSites(config, c.dob).length) {
+      errors.push(`${n}: camp is for ages ${config.ageMin} to ${config.ageMax} on ${new Date(config.ageAsOf + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })} (the first day of camp).`);
     }
+    const okSites = new Set(eligibleSites(config, c.dob).map(x => x.id));
     if (!c.weeks.length) errors.push(`${n}: pick at least one week.`);
     const seen = new Set();
     c.weeks.forEach(w => {
-      if (!config.weeks.some(x => x.id === w.weekId) || !config.options.some(o => o.id === w.optionId)) errors.push(`${n}: unknown week or option.`);
-      if (seen.has(w.weekId)) errors.push(`${n}: a week is listed twice.`);
-      seen.add(w.weekId);
+      const wk = config.weeks.find(x => x.id === w.weekId);
+      if (!wk || !config.options.some(o => o.id === w.optionId)) { errors.push(`${n}: unknown week or option.`); return; }
+      if (okSites.size && !okSites.has(wk.site)) errors.push(`${n}: ${wk.fullLabel} is not for campers of this age.`);
+      if (seen.has(wk.start)) errors.push(`${n}: two sites picked for the same week (${wk.label}).`);
+      seen.add(wk.start);
       wanted[w.weekId] = (wanted[w.weekId] || 0) + 1;
     });
   });
   config.weeks.forEach(w => {
-    if (wanted[w.id] && (taken[w.id] || 0) + wanted[w.id] > w.capacity) errors.push(`${w.label} is full or doesn't have enough spots left.`);
+    if (wanted[w.id] && (taken[w.id] || 0) + wanted[w.id] > w.capacity) errors.push(`${w.fullLabel} is full or doesn't have enough spots left.`);
   });
   if (body.waiverAccepted !== true) errors.push('Please accept the participation waiver.');
   if (body.refundAccepted !== true) errors.push('Please agree to the refund policy.');
@@ -294,8 +296,8 @@ function rosterRows(week) {
     const c = r.data.campers[e.camper_index] || {};
     const w = config.weeks.find(x => x.id === e.week_id) || {};
     const o = config.options.find(x => x.id === e.option_id) || {};
-    rows.push([r.id, r.status, w.label, `${w.start} to ${w.end}`, o.id === '4day' ? 4 : 5, c.lastName, c.firstName, c.dob,
-      c.dob ? ageOn(c.dob, w.start || config.ageAsOf) : '',
+    rows.push([r.id, r.status, w.fullLabel, `${w.start} to ${w.end}`, o.id === '4day' ? 4 : 5, c.lastName, c.firstName, c.dob,
+      c.dob ? ageOn(c.dob, config.ageAsOf) : '',
       c.gender, c.shirtSize, c.limitedPhysical, c.limitedSocial, c.allergies, c.medications, c.medical, c.pickup,
       `${r.data.parent.firstName} ${r.data.parent.lastName}`, r.data.parent.email, r.data.parent.phone,
       r.data.isMember ? 'Yes' : 'No', r.data.emergency.name, r.data.emergency.phone, r.data.photoRelease ? 'Yes' : 'No',
@@ -321,8 +323,8 @@ async function syncSheet() {
     r.data.parent.email, r.data.parent.phone, r.data.isMember ? 'Yes' : 'No',
     r.data.campers.map(c => c.firstName).join(', '), r.enrollments.length, r.total, r.data.discountCode || '', r.created_at]));
   const weeks = config.weeks.map(w => ({
-    name: `${w.label} (${w.start.slice(5).replace('-', '/')})`,
-    rows: [ROSTER_HEAD].concat(all.slice(1).filter(row => row[2] === w.label && row[1] !== 'cancelled'))
+    name: `${w.fullLabel} (${w.start.slice(5).replace('-', '/')})`,
+    rows: [ROSTER_HEAD].concat(all.slice(1).filter(row => row[2] === w.fullLabel && row[1] !== 'cancelled'))
   }));
   try {
     const res = await fetch(GOOGLE_SHEET_URL, {

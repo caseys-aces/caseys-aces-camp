@@ -45,6 +45,7 @@ input[type=text],input[type=password]{font:inherit;border:1px solid var(--line);
 h3{font-family:Fraunces,Georgia,serif;font-size:18px;margin:22px 0 4px}
 h3:first-child{margin-top:0}
 .who{font-size:13px;margin-top:4px}
+.sitehead{grid-column:1/-1;margin:8px 0 -2px;font-size:16px}
 .tabs button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 </style>
 </head>
@@ -97,14 +98,16 @@ function render(){
   else if(sh.ok===false){ st.innerHTML='<span class="dot" style="background:var(--bad)"></span>Google Sheet sync failed: '+esc(sh.error); }
   else { st.innerHTML='<span class="dot" style="background:var(--brand)"></span>Google Sheet connected'+(sh.at?' · last synced '+new Date(sh.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')+(sh.sheetUrl?' · <a href="'+esc(sh.sheetUrl)+'">open</a>':''); }
 
-  document.getElementById('weeks').innerHTML = cfg.weeks.map(function(w){
+  var multi=(cfg.sites||[]).length>1;
+  document.getElementById('weeks').innerHTML = cfg.weeks.map(function(w,k){
     var n=w.capacity-w.spotsLeft;
-    return '<div class="wk'+(state.week===w.id?' sel':'')+'" data-week="'+w.id+'"><div class="row"><strong>'+esc(w.label)+'</strong><span class="muted">'+fmt(w.start)+' to '+fmt(w.end)+'</span></div>'+
+    var head = multi && (k===0 || cfg.weeks[k-1].site!==w.site) ? (function(st){ return '<div class="sitehead"><strong>'+esc(st.name)+'</strong> <span class="muted">Ages '+st.ageMin+'–'+st.ageMax+(st.location?' · '+esc(st.location):'')+'</span></div>'; })(cfg.sites.find(function(x){return x.id===w.site;})) : '';
+    return head+'<div class="wk'+(state.week===w.id?' sel':'')+'" data-week="'+w.id+'"><div class="row"><strong>'+esc(w.label)+'</strong><span class="muted">'+fmt(w.start)+' to '+fmt(w.end)+'</span></div>'+
       '<div class="bar"><i style="width:'+Math.min(100,n/w.capacity*100)+'%"></i></div><div class="muted">'+n+' of '+w.capacity+' spots filled</div></div>';
   }).join('');
 
   document.getElementById('tabs').innerHTML =
-    '<button data-view="roster" class="'+(state.view==='roster'?'on':'')+'">'+(state.week?'Roster: '+esc(cfg.weeks.find(function(w){return w.id===state.week;}).label):'All campers')+'</button>'+
+    '<button data-view="roster" class="'+(state.view==='roster'?'on':'')+'">'+(state.week?'Roster: '+esc(cfg.weeks.find(function(w){return w.id===state.week;}).fullLabel):'All campers')+'</button>'+
     '<button data-view="families" class="'+(state.view==='families'?'on':'')+'">Families and payments</button>'+
     (full?'<button data-view="users" class="'+(state.view==='users'?'on':'')+'">Logins and activity</button>':'')+
     (state.week?'<button data-week="">Show all weeks</button> <a class="btn" href="'+(api.csvUrl?api.csvUrl(state.week):'#')+'">Download this week (CSV)</a>':'');
@@ -119,18 +122,18 @@ function render(){
       var c=r.data.campers[e.camper_index]; var w=cfg.weeks.find(function(x){return x.id===e.week_id;}); var o=cfg.options.find(function(x){return x.id===e.option_id;});
       rows.push({r:r,c:c,w:w,o:o});
     });});
-    rows.sort(function(a,b){ return (a.w.start+a.c.lastName+a.c.firstName).localeCompare(b.w.start+b.c.lastName+b.c.firstName); });
+    rows.sort(function(a,b){ return (a.w.site+a.w.start+a.c.lastName+a.c.firstName).localeCompare(b.w.site+b.w.start+b.c.lastName+b.c.firstName); });
     html='<table><thead><tr><th>Camper</th><th>Age</th><th>Week</th><th>Days</th><th>Health / photo notes</th><th>Parent</th><th>Pickup</th><th>Status</th></tr></thead><tbody>'+
       (rows.map(function(x){
         var med=[x.c.allergies&&'Allergies: '+x.c.allergies, x.c.medications&&'Meds: '+x.c.medications, x.c.medical].filter(Boolean).join(' · ');
-        return '<tr><td><strong>'+esc(x.c.lastName)+', '+esc(x.c.firstName)+'</strong></td><td>'+age(x.c.dob,x.w.start)+'</td><td>'+esc(x.w.label)+'</td><td>'+esc(x.o.id==='4day'?'4':'5')+'</td>'+
+        return '<tr><td><strong>'+esc(x.c.lastName)+', '+esc(x.c.firstName)+'</strong></td><td>'+age(x.c.dob,cfg.ageAsOf)+'</td><td>'+esc(x.w.fullLabel)+'</td><td>'+esc(x.o.id==='4day'?'4':'5')+'</td>'+
           '<td class="med">'+esc(med)+(x.r.data.photoRelease?'':'<br><strong>No photos</strong>')+'</td><td>'+esc(x.r.data.parent.firstName+' '+x.r.data.parent.lastName)+'<br><span class="muted">'+esc(x.r.data.parent.phone)+'</span></td><td>'+esc(x.c.pickup)+'</td>'+
           '<td><span class="pill '+x.r.status+'">'+x.r.status+'</span></td></tr>';
       }).join('') || '<tr><td colspan="8" class="muted">No campers yet.</td></tr>')+'</tbody></table>';
   } else {
     html='<table><thead><tr><th>#</th><th>Family</th><th>Campers and weeks</th><th>HOA</th><th>Total</th><th>Status</th><th>Registered</th></tr></thead><tbody>'+
       (regs.map(function(r){
-        var cw=r.data.campers.map(function(c,i){ var ws=r.enrollments.filter(function(e){return e.camper_index===i;}).map(function(e){return cfg.weeks.find(function(w){return w.id===e.week_id;}).label.replace('Week ','W')+(e.option_id==='4day'?' (4d)':'');}); return esc(c.firstName)+': '+ws.join(', '); }).join('<br>');
+        var cw=r.data.campers.map(function(c,i){ var ws=r.enrollments.filter(function(e){return e.camper_index===i;}).map(function(e){var w=cfg.weeks.find(function(w){return w.id===e.week_id;}); return (multi?w.siteName+' ':'')+w.label.replace('Week ','W')+(e.option_id==='4day'?' (4d)':'');}); return esc(c.firstName)+': '+ws.join(', '); }).join('<br>');
         return '<tr><td>'+r.id+'</td><td><strong>'+esc(r.data.parent.lastName)+'</strong>, '+esc(r.data.parent.firstName)+'<br><span class="muted">'+esc(r.data.parent.email)+'</span></td><td>'+cw+'</td><td>'+(r.data.isMember?'Yes':'No')+'</td><td>'+money(r.total)+'</td>'+
           '<td>'+(full?'<select data-status="'+r.id+'">'+['unpaid','paid','cancelled'].map(function(s){return '<option'+(r.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>':'<span class="pill '+r.status+'">'+r.status+'</span>')+'</td><td class="muted">'+new Date(r.created_at).toLocaleDateString()+'<br><a href="'+(api.waiverUrl?api.waiverUrl(r.id):'#')+'" target="_blank" rel="noopener">Signed waivers</a></td></tr>';
       }).join('') || '<tr><td colspan="7" class="muted">No registrations yet.</td></tr>')+'</tbody></table>';

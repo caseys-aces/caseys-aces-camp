@@ -7,6 +7,7 @@ A small website where families register one or more children for one or more wee
 **For families (`/`)**
 - Camp info, pricing, daily schedule and what to bring, all from last year's RegFox page
 - One form for the whole family: add each child, tick weeks, pick 4 or 5 days per week
+- Two camp sites by age (Eberle ages 4–10, Jefferson Township ages 10–16, set in `config.json` under `sites`; add a third by adding a site and its weeks). Weeks stay hidden until a camper's date of birth is entered, then only the weeks at the site(s) that fit their age show. Age is counted on the first day of camp. A camper who fits both can pick weeks at either, but not the same week at both. The server checks all of this again.
 - HOA vs non-HOA pricing, automatic $20 sibling discount, discount codes (CASEYSACES, MEMBER at 10%), one discount per child (whichever is bigger), same as RegFox
 - Shows spots left per week and refuses sign-ups once a week is full
 - Health info (allergies, meds, physical and social/emotional notes), pickup list, emergency contact, waiver with typed signature, photo permission

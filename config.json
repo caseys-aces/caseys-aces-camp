@@ -1,14 +1,11 @@
 {
-  "_note": "Edit this file to change weeks, prices, capacity and wording. Prices, discounts, schedule and policy come from the 2026 RegFox page. Anything marked GUESS needs Casey to confirm.",
+  "_note": "Edit this file to change sites, weeks, prices, capacity and wording. Each site has its own age range; each week belongs to one site (\"site\"). Ages are counted on the first day of the earliest week. Site 2's weeks and capacity 35 are GUESSES for Casey to confirm. Prices, discounts, schedule and policy come from the 2026 RegFox page.",
   "campName": "Casey's Aces Summer Tennis Camp",
   "organizer": "Casey McAfee Sports, LLC",
   "year": 2027,
   "contactEmail": "Caseyrmcafee@gmail.com",
   "contactPhone": "601-278-7251",
   "timeZone": "America/New_York",
-  "ageMin": 4,
-  "ageMax": 12,
-  "ageAsOf": "2027-06-01",
   "hoaName": "HOA",
   "intro": "Our goal is simple: a positive, encouraging place where kids stay active, make new friends, and fall in love with tennis. Players are grouped by age and skill level, from first-time players to kids already rallying and playing points.",
   "schedule": [
@@ -85,62 +82,150 @@
       "percent": 10
     }
   ],
+  "sites": [
+    {
+      "id": "site1",
+      "name": "Eberle",
+      "location": "",
+      "ageMin": 4,
+      "ageMax": 10
+    },
+    {
+      "id": "site2",
+      "name": "Jefferson Township",
+      "location": "",
+      "ageMin": 10,
+      "ageMax": 16
+    }
+  ],
   "weeks": [
     {
       "id": "wk1",
       "label": "Week 1",
       "start": "2027-06-07",
       "end": "2027-06-11",
-      "capacity": 35
+      "capacity": 35,
+      "site": "site1"
     },
     {
       "id": "wk2",
       "label": "Week 2",
       "start": "2027-06-14",
       "end": "2027-06-18",
-      "capacity": 35
+      "capacity": 35,
+      "site": "site1"
     },
     {
       "id": "wk3",
       "label": "Week 3",
       "start": "2027-06-21",
       "end": "2027-06-25",
-      "capacity": 35
+      "capacity": 35,
+      "site": "site1"
     },
     {
       "id": "wk4",
       "label": "Week 4",
       "start": "2027-06-28",
       "end": "2027-07-02",
-      "capacity": 35
+      "capacity": 35,
+      "site": "site1"
     },
     {
       "id": "wk5",
       "label": "Week 5",
       "start": "2027-07-12",
       "end": "2027-07-16",
-      "capacity": 35
+      "capacity": 35,
+      "site": "site1"
     },
     {
       "id": "wk6",
       "label": "Week 6",
       "start": "2027-07-19",
       "end": "2027-07-23",
-      "capacity": 35
+      "capacity": 35,
+      "site": "site1"
     },
     {
       "id": "wk7",
       "label": "Week 7",
       "start": "2027-07-26",
       "end": "2027-07-30",
-      "capacity": 35
+      "capacity": 35,
+      "site": "site1"
     },
     {
       "id": "wk8",
       "label": "Week 8",
       "start": "2027-08-02",
       "end": "2027-08-06",
-      "capacity": 35
+      "capacity": 35,
+      "site": "site1"
+    },
+    {
+      "id": "s2wk1",
+      "label": "Week 1",
+      "start": "2027-06-07",
+      "end": "2027-06-11",
+      "capacity": 35,
+      "site": "site2"
+    },
+    {
+      "id": "s2wk2",
+      "label": "Week 2",
+      "start": "2027-06-14",
+      "end": "2027-06-18",
+      "capacity": 35,
+      "site": "site2"
+    },
+    {
+      "id": "s2wk3",
+      "label": "Week 3",
+      "start": "2027-06-21",
+      "end": "2027-06-25",
+      "capacity": 35,
+      "site": "site2"
+    },
+    {
+      "id": "s2wk4",
+      "label": "Week 4",
+      "start": "2027-06-28",
+      "end": "2027-07-02",
+      "capacity": 35,
+      "site": "site2"
+    },
+    {
+      "id": "s2wk5",
+      "label": "Week 5",
+      "start": "2027-07-12",
+      "end": "2027-07-16",
+      "capacity": 35,
+      "site": "site2"
+    },
+    {
+      "id": "s2wk6",
+      "label": "Week 6",
+      "start": "2027-07-19",
+      "end": "2027-07-23",
+      "capacity": 35,
+      "site": "site2"
+    },
+    {
+      "id": "s2wk7",
+      "label": "Week 7",
+      "start": "2027-07-26",
+      "end": "2027-07-30",
+      "capacity": 35,
+      "site": "site2"
+    },
+    {
+      "id": "s2wk8",
+      "label": "Week 8",
+      "start": "2027-08-02",
+      "end": "2027-08-06",
+      "capacity": 35,
+      "site": "site2"
     }
   ],
   "heardOptions": [

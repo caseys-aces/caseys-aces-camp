@@ -27,7 +27,7 @@
         if (!week || !opt) return;
         var base = isMember ? opt.price.member : opt.price.nonMember;
         sub += base;
-        lines.push({ camperIndex: ci, camper: name, weekId: week.id, week: week.label,
+        lines.push({ camperIndex: ci, camper: name, weekId: week.id, week: week.fullLabel || week.label,
           optionId: opt.id, option: opt.label, base: base });
       });
       if (!sub) return;
@@ -43,6 +43,40 @@
     return { lines: lines, discounts: discounts, subtotal: subtotal, discountTotal: discountTotal,
       total: round(subtotal - discountTotal), codeValid: !code || !!codeObj, code: codeObj ? codeObj.code : '' };
   }
-  if (typeof module !== 'undefined') module.exports = { priceRegistration: priceRegistration };
-  else root.priceRegistration = priceRegistration;
+
+  // ----- camp sites and ages -----
+  // Each site has its own age range; each week belongs to one site.
+  // A camper's age is counted on the first day of the first week of camp.
+  function ageOn(dob, on) {
+    var b = String(dob).split('-').map(Number), d = String(on).split('-').map(Number);
+    if (b.length !== 3 || d.length !== 3 || b.some(isNaN) || d.some(isNaN)) return NaN;
+    var a = d[0] - b[0];
+    if (d[1] < b[1] || (d[1] === b[1] && d[2] < b[2])) a--;
+    return a;
+  }
+  function prepareConfig(config) {
+    var sites = (config.sites && config.sites.length) ? config.sites
+      : [{ id: 'main', name: '', ageMin: config.ageMin, ageMax: config.ageMax }];
+    config.sites = sites;
+    var multi = sites.length > 1;
+    config.weeks.forEach(function (w) {
+      var site = sites.find(function (x) { return x.id === w.site; }) || sites[0];
+      w.site = site.id;
+      w.siteName = site.name;
+      w.fullLabel = multi ? site.name + ' · ' + w.label : w.label;
+    });
+    config.ageAsOf = config.weeks.map(function (w) { return w.start; }).sort()[0];
+    config.ageMin = Math.min.apply(null, sites.map(function (x) { return x.ageMin; }));
+    config.ageMax = Math.max.apply(null, sites.map(function (x) { return x.ageMax; }));
+    return config;
+  }
+  function eligibleSites(config, dob) {
+    var age = ageOn(dob, config.ageAsOf);
+    if (isNaN(age)) return [];
+    return config.sites.filter(function (x) { return age >= x.ageMin && age <= x.ageMax; });
+  }
+
+  var api = { priceRegistration: priceRegistration, prepareConfig: prepareConfig, eligibleSites: eligibleSites, ageOn: ageOn };
+  if (typeof module !== 'undefined') module.exports = api;
+  else Object.keys(api).forEach(function (k) { root[k] = api[k]; });
 })(this);

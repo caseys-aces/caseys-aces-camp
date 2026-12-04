@@ -12,9 +12,9 @@ index = (root / 'public/index.html').read_text()
 admin = (root / 'public/admin.html').read_text()
 
 demo_js = r"""
-window.CAMP_DEMO_CONFIG = __CFG__;
+window.CAMP_DEMO_CONFIG = prepareConfig(__CFG__);
 (function(){
-  var KEY='camp-preview-v1', mem=null;
+  var KEY='camp-preview-v2', mem=null;
   function load(){ try{ var v=localStorage.getItem(KEY); if(v) return JSON.parse(v); }catch(e){} return mem; }
   function save(d){ mem=d; try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){} }
   function seed(){
@@ -29,7 +29,7 @@ window.CAMP_DEMO_CONFIG = __CFG__;
       [{firstName:'Mia',lastName:'Rivera',dob:'2017-04-02',gender:'Female',allergies:'Peanuts (EpiPen in backpack)',weeks:[{weekId:'wk1',optionId:'5day'},{weekId:'wk2',optionId:'5day'}]},
        {firstName:'Leo',lastName:'Rivera',dob:'2019-09-20',gender:'Male',weeks:[{weekId:'wk1',optionId:'5day'}]}], 'paid');
     add({firstName:'Sam',lastName:'Okafor',email:'sam@example.com',phone:'555-0177'}, false,
-      [{firstName:'Ada',lastName:'Okafor',dob:'2016-01-11',gender:'Female',weeks:[{weekId:'wk3',optionId:'4day'},{weekId:'wk5',optionId:'5day'}]}], 'unpaid', 'CASEYSACES');
+      [{firstName:'Ada',lastName:'Okafor',dob:'2016-01-11',gender:'Female',weeks:[{weekId:'s2wk3',optionId:'4day'},{weekId:'s2wk5',optionId:'5day'}]}], 'unpaid', 'CASEYSACES');
     add({firstName:'Jo',lastName:'Chen',email:'jo@example.com',phone:'555-0119'}, false,
       [{firstName:'Max',lastName:'Chen',dob:'2018-07-30',gender:'Male',weeks:[{weekId:'wk1',optionId:'4day'}]}], 'paid');
     return {regs:regs, next:id+1};

@@ -103,6 +103,11 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
 .errors ul{margin:0;padding-left:18px}
 .done{text-align:center;padding:40px 22px}
 .done h2{font-size:30px}
+.weeks-wait{border:2px dashed rgba(23,88,58,.35);border-radius:14px;padding:18px;text-align:center;color:#3c5a47;background:rgba(23,88,58,.04)}
+.weeks-wait.bad{border-color:#b3261e;color:#b3261e;background:#fdf0ef}
+.site-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:14px 0 8px;font-size:16px}
+.site-head span{color:#5d6b62;font-size:14px}
+.site-note{margin:4px 0 0}
 .btn-waiver{display:inline-block;background:#17583a;color:#fff;text-decoration:none;font-weight:600;border-radius:99px;padding:12px 22px;margin-top:6px}
 .btn-waiver:hover{background:#1f6b45}
 .demo{background:var(--ball);color:#1d2a22;text-align:center;font-size:14px;padding:6px 16px;font-weight:500}
@@ -276,25 +281,6 @@ function renderCampers(){
   var box = el('campers'); box.innerHTML='';
   campers.forEach(function(c, i){
     var d = document.createElement('div'); d.className='camper';
-    var lastMonth='', weeksHtml = CFG.weeks.map(function(w){
-      var sel = c.weeks.find(function(x){return x.weekId===w.id;});
-      var full = w.spotsLeft<=0 && !sel;
-      var days = CFG.options.map(function(o){
-        var p = isMember()? o.price.member : o.price.nonMember;
-        var on = sel && sel.optionId===o.id;
-        return '<button type="button" data-c="'+i+'" data-wk="'+w.id+'" data-opt="'+o.id+'" aria-pressed="'+(on?'true':'false')+'">'+(o.id==='4day'?'4 days':'5 days')+' · '+money(p)+'</button>';
-      }).join('');
-      var spots = full ? 'Full' : (w.spotsLeft<=5 ? 'Only '+w.spotsLeft+' left!' : w.spotsLeft+' spots left');
-      var s=new Date(w.start+'T00:00:00'), e=new Date(w.end+'T00:00:00');
-      var dates = s.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'–'+(s.getMonth()===e.getMonth()? e.getDate() : e.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
-      var pct = Math.round(100*(w.capacity-w.spotsLeft)/w.capacity);
-      return '<div class="week'+(sel?' on':'')+(full?' full':'')+'">'+
-        '<label class="top"><input type="checkbox" data-c="'+i+'" data-w="'+w.id+'"'+(sel?' checked':'')+(full?' disabled':'')+' aria-label="'+esc(w.label)+', '+dates+'">'+
-        '<span class="tick" aria-hidden="true"></span><span class="wk-label">'+esc(w.label)+'</span><span class="wk-dates" style="display:block">'+dates+'</span>'+
-        '<span class="meter"><i style="width:'+pct+'%"></i></span><span class="spots'+(w.spotsLeft<=5?' low':'')+'">'+spots+'</span></label>'+
-        (sel?'<div class="days">'+days+'</div>':'')+
-      '</div>';
-    }).join('');
     d.innerHTML =
       '<div class="camper-head"><h3>Camper '+(i+1)+(c.firstName?': '+esc(c.firstName):'')+'</h3>'+
       (campers.length>1?'<button type="button" class="link" data-rm="'+i+'">Remove</button>':'')+'</div>'+
@@ -306,7 +292,7 @@ function renderCampers(){
         '<div><label for="c'+i+'shirt">T-shirt size</label><select id="c'+i+'shirt" data-c="'+i+'" data-f="shirtSize">'+
           ['','Youth XS','Youth S','Youth M','Youth L','Youth XL','Adult S','Adult M'].map(function(s){return '<option'+(c.shirtSize===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
       '</div>'+
-      '<div style="margin-top:14px"><label>Tap the weeks '+(c.firstName?esc(c.firstName):'this camper')+' will attend</label><div class="weeks">'+weeksHtml+'</div></div>'+
+      '<div style="margin-top:14px" id="c'+i+'weeks">'+weeksBlock(i)+'</div>'+
       '<details'+(c.allergies||c.medications||c.medical||c.limitedPhysical||c.limitedSocial?' open':'')+'><summary>Health, needs and pickup info</summary><div class="grid" style="margin-top:10px">'+
         area(i,'allergies','Allergies (if life-threatening, please email Casey the care plan before camp)')+area(i,'medications','Medications')+
         area(i,'limitedPhysical','Any physical condition that limits strenuous activity?')+area(i,'limitedSocial','Any emotional or social needs we should know about?')+
@@ -315,6 +301,48 @@ function renderCampers(){
       '</div></details>';
     box.appendChild(d);
   });
+  updateSummary();
+}
+function weekTile(i, c, w){
+  var sel = c.weeks.find(function(x){return x.weekId===w.id;});
+  var clash = !sel && c.weeks.some(function(x){ var o=CFG.weeks.find(function(y){return y.id===x.weekId;}); return o && o.start===w.start; });
+  var full = w.spotsLeft<=0 && !sel;
+  var off = full || clash;
+  var days = CFG.options.map(function(o){
+    var p = isMember()? o.price.member : o.price.nonMember;
+    var on = sel && sel.optionId===o.id;
+    return '<button type="button" data-c="'+i+'" data-wk="'+w.id+'" data-opt="'+o.id+'" aria-pressed="'+(on?'true':'false')+'">'+(o.id==='4day'?'4 days':'5 days')+' · '+money(p)+'</button>';
+  }).join('');
+  var spots = clash ? 'Picked at the other site' : full ? 'Full' : (w.spotsLeft<=5 ? 'Only '+w.spotsLeft+' left!' : w.spotsLeft+' spots left');
+  var s=new Date(w.start+'T00:00:00'), e=new Date(w.end+'T00:00:00');
+  var dates = s.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'–'+(s.getMonth()===e.getMonth()? e.getDate() : e.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+  var pct = Math.round(100*(w.capacity-w.spotsLeft)/w.capacity);
+  return '<div class="week'+(sel?' on':'')+(off?' full':'')+'">'+
+    '<label class="top"><input type="checkbox" data-c="'+i+'" data-w="'+w.id+'"'+(sel?' checked':'')+(off?' disabled':'')+' aria-label="'+esc(w.fullLabel)+', '+dates+'">'+
+    '<span class="tick" aria-hidden="true"></span><span class="wk-label">'+esc(w.label)+'</span><span class="wk-dates" style="display:block">'+dates+'</span>'+
+    '<span class="meter"><i style="width:'+pct+'%"></i></span><span class="spots'+(!clash&&w.spotsLeft<=5?' low':'')+'">'+spots+'</span></label>'+
+    (sel?'<div class="days">'+days+'</div>':'')+
+  '</div>';
+}
+function weeksBlock(i){
+  var c=campers[i], who=c.firstName?esc(c.firstName):'this camper', multi=CFG.sites.length>1;
+  var firstDay=new Date(CFG.ageAsOf+'T00:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  if(!c.dob) return '<div class="weeks-wait">Enter '+(c.firstName?esc(c.firstName)+'\'s':'the camper\'s')+' date of birth above to see the weeks '+(c.firstName?'they':'they')+' can attend.</div>';
+  var sites=eligibleSites(CFG, c.dob), age=ageOn(c.dob, CFG.ageAsOf);
+  if(!sites.length) return '<div class="weeks-wait bad">'+(isNaN(age)?'Please check the date of birth.':'Camp is for ages '+CFG.ageMin+' to '+CFG.ageMax+' on '+firstDay+'. '+(c.firstName?esc(c.firstName):'This camper')+' will be '+age+'.')+'</div>';
+  var html='<label>Tap the weeks '+who+' will attend</label>';
+  if(multi) html+='<p class="sub site-note">'+(c.firstName?esc(c.firstName):'This camper')+' will be '+age+' on '+firstDay+'. '+
+    (sites.length>1?'That fits both sites, so pick weeks at either one (not the same week at both).':'That fits '+esc(sites[0].name)+'.')+'</p>';
+  sites.forEach(function(site){
+    if(multi) html+='<div class="site-head"><strong>'+esc(site.name)+'</strong> <span>Ages '+site.ageMin+'–'+site.ageMax+(site.location?' · '+esc(site.location):'')+'</span></div>';
+    html+='<div class="weeks">'+CFG.weeks.filter(function(w){return w.site===site.id;}).map(function(w){return weekTile(i,c,w);}).join('')+'</div>';
+  });
+  return html;
+}
+function refreshWeeks(i){
+  var c=campers[i], ok=eligibleSites(CFG, c.dob).map(function(x){return x.id;});
+  c.weeks=c.weeks.filter(function(x){ var w=CFG.weeks.find(function(y){return y.id===x.weekId;}); return w && ok.indexOf(w.site)>=0; });
+  var box=el('c'+i+'weeks'); if(box) box.innerHTML=weeksBlock(i);
   updateSummary();
 }
 function field(i,f,label,req){ return '<div><label'+(req?' class="req"':'')+' for="c'+i+f+'">'+label+'</label><input id="c'+i+f+'" type="text" data-c="'+i+'" data-f="'+f+'" value="'+esc(campers[i][f])+'"></div>'; }
@@ -343,7 +371,7 @@ document.addEventListener('input', function(e){
     campers.forEach(function(c,ci){ if(!c._lastTouched){ c.lastName=t.value; var f=el('c'+ci+'lastName'); if(f) f.value=t.value; } });
   }
   if(i!==undefined && t.dataset.f==='lastName') campers[i]._lastTouched=true;
-  if(i!==undefined && t.dataset.f){ campers[i][t.dataset.f]=t.value; if(t.dataset.f==='firstName'){ updateSummary(); var h=t.closest('.camper').querySelector('h3'); h.textContent='Camper '+(+i+1)+(t.value?': '+t.value:''); } }
+  if(i!==undefined && t.dataset.f){ campers[i][t.dataset.f]=t.value; if(t.dataset.f==='dob'){ refreshWeeks(+i); return; } if(t.dataset.f==='firstName'){ updateSummary(); var h=t.closest('.camper').querySelector('h3'); h.textContent='Camper '+(+i+1)+(t.value?': '+t.value:''); } }
 });
 document.addEventListener('change', function(e){
   var t=e.target;
@@ -445,7 +473,8 @@ api.config().then(function(cfg){
   document.title = cfg.campName + ' ' + cfg.year;
   el('campYear').textContent = cfg.year;
   var minP=Math.min.apply(null,cfg.options.map(function(o){return o.price.member;}));
-  el('facts').innerHTML = '<span>Ages '+cfg.ageMin+'–'+cfg.ageMax+'</span><span>'+cfg.weeks.length+' weeks · '+fmtDate(cfg.weeks[0].start)+'–'+fmtDate(cfg.weeks[cfg.weeks.length-1].end)+'</span><span>9 AM–1 PM</span><span>From <b>'+money(minP)+'</b>/week</span>';
+  var starts=cfg.weeks.map(function(w){return w.start;}).sort(), ends=cfg.weeks.map(function(w){return w.end;}).sort(), nWeeks=starts.filter(function(x,k){return starts.indexOf(x)===k;}).length;
+  el('facts').innerHTML = '<span>Ages '+cfg.ageMin+'–'+cfg.ageMax+'</span>'+(cfg.sites.length>1?'<span>'+cfg.sites.length+' sites</span>':'')+'<span>'+nWeeks+' weeks · '+fmtDate(starts[0])+'–'+fmtDate(ends[ends.length-1])+'</span><span>9 AM–1 PM</span><span>From <b>'+money(minP)+'</b>/week</span>';
   var o5=cfg.options[0], o4=cfg.options[1];
   el('about').innerHTML='<div class="about"><div><h2>Summer tennis, made fun</h2><p>'+esc(cfg.intro)+'</p>'+
     '<h3>Pricing per week</h3><div class="price-grid"><span></span><b>'+esc(cfg.hoaName)+'</b><b>Non-'+esc(cfg.hoaName)+'</b>'+
@@ -457,7 +486,8 @@ api.config().then(function(cfg){
     '<p class="sub" style="margin-top:12px">Before care: email '+esc(cfg.contactEmail)+' or call '+esc(cfg.contactPhone)+' to arrange it.</p></div></div>';
   el('howHeard').innerHTML='<option value="">Choose one</option>'+cfg.heardOptions.map(function(h){return '<option>'+esc(h)+'</option>';}).join('');
   el('hoaName').textContent = cfg.hoaName;
-  el('weeksSub').textContent = 'Add each child, then tap the weeks they\'ll attend and pick 4 or 5 days for each week.';
+  el('weeksSub').textContent = 'Add each child and their date of birth. Then tap the weeks they\'ll attend and pick 4 or 5 days for each week.'+
+    (cfg.sites.length>1?' Each site is for its own age group ('+cfg.sites.map(function(x){return x.name+': ages '+x.ageMin+'–'+x.ageMax;}).join(', ')+'), counted on the first day of camp.':'');
   el('waiverText').textContent = cfg.waiverText;
   el('photoText').textContent = cfg.photoWaiverText;
   el('refund').textContent = cfg.refundPolicy;
