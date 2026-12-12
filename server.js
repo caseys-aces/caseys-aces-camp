@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
-const { priceRegistration, prepareConfig, eligibleSites } = require('./public/pricing.js');
+const { priceRegistration, prepareConfig, eligibleSites, weekOptions } = require('./public/pricing.js');
 const { waiverDoc } = require('./public/waiver.js');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -142,7 +142,7 @@ function validate(body) {
     const seen = new Set();
     c.weeks.forEach(w => {
       const wk = config.weeks.find(x => x.id === w.weekId);
-      if (!wk || !config.options.some(o => o.id === w.optionId)) { errors.push(`${n}: unknown week or option.`); return; }
+      if (!wk || !weekOptions(config, wk).some(o => o.id === w.optionId)) { errors.push(`${n}: unknown week or option.`); return; }
       if (okSites.size && !okSites.has(wk.site)) errors.push(`${n}: ${wk.fullLabel} is not for campers of this age.`);
       if (seen.has(wk.start)) errors.push(`${n}: two sites picked for the same week (${wk.label}).`);
       seen.add(wk.start);
