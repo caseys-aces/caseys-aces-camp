@@ -49,7 +49,7 @@ details summary{cursor:pointer;color:var(--brand)}
 <body>
 <div class="wrap">
   <div class="row"><div><h1>Lessons &amp; camps</h1><div class="muted" id="who"></div></div>
-    <div><a class="btn" href="/admin">Summer camp admin</a> <a class="btn" href="/home" target="_blank">View the site</a></div></div>
+    <div><button id="testBtn" hidden></button> <a class="btn" id="campAdmin" href="/admin">Summer camp admin</a> <a class="btn" href="/home" target="_blank">View the site</a></div></div>
   <div class="stats" id="stats"></div>
   <div class="tabs" id="tabs"><button data-t="players" class="on">Players</button><button data-t="schedule">Schedule</button><button data-t="payments">Payments</button><button data-t="camps">One-day camps</button></div>
   <div id="view"></div>
@@ -70,7 +70,10 @@ var group = function (id) { return D.site.groups.find(function (g) { return g.id
 function load() {
   return fetch('/api/admin/site').then(function (r) { return r.json(); }).then(function (d) {
     D = d;
-    el('who').textContent = 'Signed in as ' + d.me.name + (d.me.role === 'view' ? ' (view only)' : '') + (d.testMode ? ' · Test mode is on (switch it in the summer camp admin)' : '') + (d.stripe ? '' : ' · No card payments right now: sign-ups are saved as "not paid yet"');
+    el('who').textContent = 'Signed in as ' + d.me.name + (d.me.role === 'view' ? ' (view only)' : '') + (d.testMode ? ' · Test mode is on: sign-ups are practice only' : '') + (d.stripe ? '' : ' · No card payments right now: sign-ups are saved as "not paid yet"');
+    el('campAdmin').href = d.campAdmin;
+    var tb = el('testBtn'); tb.hidden = !full(); tb.textContent = d.testMode ? 'Turn test mode off (go live)' : 'Turn test mode on';
+    tb.onclick = function () { if (!d.testMode || confirm('Go live? Sign-ups will be real and cards will be charged.')) act('/api/admin/test-mode', { on: !d.testMode }); };
     var cur = d.lessons.filter(function (l) { return l.status === 'active' || l.status === 'past_due'; });
     var mrr = cur.reduce(function (s, l) { return s + l.monthly; }, 0);
     var upcoming = d.camps.filter(function (c) { return c.date >= new Date().toISOString().slice(0, 10); });
