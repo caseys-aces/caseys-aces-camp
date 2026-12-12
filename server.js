@@ -119,23 +119,34 @@ function ageOn(dob, onDate) {
   return a;
 }
 
+// US phone numbers are saved as (xxx) xxx-xxxx; anything that isn't 10 digits is kept as typed.
+function fmtPhone(s) {
+  let d = String(s || '').replace(/\D/g, '');
+  if (d.length === 11 && d[0] === '1') d = d.slice(1);
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : String(s || '').trim();
+}
+const isPhone = s => /^\(\d{3}\) \d{3}-\d{4}$/.test(s);
+
 function validate(body) {
   const errors = [];
   const p = body.parent || {};
   const parent = {
     firstName: str(p.firstName, 80), lastName: str(p.lastName, 80),
-    email: str(p.email, 120), phone: str(p.phone, 40),
+    email: str(p.email, 120), phone: fmtPhone(str(p.phone, 40)),
     address: str(p.address, 200), relation: str(p.relation, 40), textOk: p.textOk === true,
     secondName: str(p.secondName, 120), secondPhone: str(p.secondPhone, 40)
   };
   if (!parent.firstName || !parent.lastName) errors.push('Parent name is required.');
   if (!isEmail(parent.email)) errors.push('A valid parent email is required.');
   if (!parent.phone) errors.push('Parent cell phone is required.');
+  else if (!isPhone(parent.phone)) errors.push('Parent cell phone needs 10 digits, like (770) 555-1234.');
+  if (parent.secondPhone) parent.secondPhone = fmtPhone(parent.secondPhone);
   if (!parent.address) errors.push('Home address is required.');
 
   const e = body.emergency || {};
-  const emergency = { name: str(e.name, 120), phone: str(e.phone, 40), relation: str(e.relation, 60), email: str(e.email, 120) };
+  const emergency = { name: str(e.name, 120), phone: fmtPhone(str(e.phone, 40)), relation: str(e.relation, 60), email: str(e.email, 120) };
   if (!emergency.name || !emergency.phone) errors.push('An emergency contact name and phone are required.');
+  else if (!isPhone(emergency.phone)) errors.push('Emergency contact phone needs 10 digits, like (770) 555-1234.');
 
   const isMember = body.isMember === true;
   const campers = (Array.isArray(body.campers) ? body.campers : []).slice(0, 8).map(c => ({

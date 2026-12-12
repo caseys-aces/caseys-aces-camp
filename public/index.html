@@ -432,6 +432,15 @@ el('form').onsubmit=function(e){
     showDone(r.body, body);
   }).catch(function(){ el('submit').disabled=false; el('submit').textContent='Register'; showErrors(['Could not reach the server. Please try again.']); });
 };
+// Formats as (xxx) xxx-xxxx while typing; keeps the cursor after the same digit.
+function formatPhoneInput(inp){
+  var pos=inp.selectionStart, before=inp.value.slice(0,pos).replace(/\D/g,'').length;
+  var d=inp.value.replace(/\D/g,''); if(d.length===11 && d[0]==='1') d=d.slice(1); d=d.slice(0,10);
+  var v = d.length>6 ? '('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6) : d.length>3 ? '('+d.slice(0,3)+') '+d.slice(3) : d.length ? '('+d : '';
+  inp.value=v;
+  var n=0, i=0; while(i<v.length && n<before){ if(/\d/.test(v[i])) n++; i++; }
+  if(document.activeElement===inp) inp.setSelectionRange(i,i);
+}
 function showErrors(list){
   var b=el('errors'); b.style.display='block';
   b.innerHTML='<strong>Please fix:</strong><ul>'+list.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';
@@ -487,6 +496,7 @@ var sigRO=new ResizeObserver(function(){ if(!sigDrawn) sigSize(); }); sigRO.obse
 
 api.config().then(function(cfg){
   CFG=cfg;
+  document.querySelectorAll('input[type=tel]').forEach(function(inp){ inp.placeholder='(770) 555-1234'; inp.inputMode='tel'; inp.addEventListener('input',function(){ formatPhoneInput(inp); }); });
   if(cfg.testMode) el('testBar').hidden=false;
   if(cfg.mapsKey) setupAddressFinder(el('pAddress'), cfg.mapsKey);
   document.title = cfg.campName + ' ' + cfg.year;
