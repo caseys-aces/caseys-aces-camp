@@ -84,6 +84,24 @@
     };
   };
 
+  // Phone boxes format as (xxx) xxx-xxxx while typing; the address box gets the address finder when a Maps key is set.
+  function fmt(inp) {
+    var pos = inp.selectionStart, before = inp.value.slice(0, pos).replace(/\D/g, '').length;
+    var d = inp.value.replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); d = d.slice(0, 10);
+    var v = d.length > 6 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : d.length > 3 ? '(' + d.slice(0, 3) + ') ' + d.slice(3) : d.length ? '(' + d : '';
+    inp.value = v;
+    var n = 0, i = 0; while (i < v.length && n < before) { if (/\d/.test(v[i])) n++; i++; }
+    if (document.activeElement === inp) inp.setSelectionRange(i, i);
+  }
+  S.formFields = function (root, site) {
+    [].forEach.call(root.querySelectorAll('input[type=tel]'), function (inp) {
+      inp.placeholder = '(770) 555-1234'; inp.inputMode = 'tel';
+      inp.addEventListener('input', function () { fmt(inp); });
+    });
+    var a = root.querySelector('#pAddress');
+    if (a && site.mapsKey && window.setupAddressFinder) window.setupAddressFinder(a, site.mapsKey);
+  };
+
   S.showErrors = function (box, list) {
     box.style.display = 'block';
     box.innerHTML = '<strong>Please fix:</strong><ul>' + list.map(function (x) { return '<li>' + S.esc(x) + '</li>'; }).join('') + '</ul>';

@@ -38,6 +38,7 @@
         <div><label class="req" for="pName">Full name</label><input id="pName" type="text" autocomplete="name"></div>
         <div><label class="req" for="pEmail">Email</label><input id="pEmail" type="email" autocomplete="email"></div>
         <div><label class="req" for="pPhone">Mobile phone</label><input id="pPhone" type="tel" autocomplete="tel"></div>
+        <div style="grid-column:1/-1"><label class="req" for="pAddress">Home address (street, city, state, ZIP)</label><input id="pAddress" type="text" autocomplete="street-address"></div>
       </div>
       <h3 style="margin-top:18px">Emergency contact</h3>
       <div class="grid">
@@ -58,6 +59,7 @@
     </section>
   </form>
 </main>
+<script src="/address.js"></script>
 <script src="/site.js"></script>
 <script>
 (function () {
@@ -121,6 +123,7 @@
     el('policy').textContent = site.paymentMode === 'stripe' ? site.lessonPolicy + ' Next you\'ll pay securely by card.' : 'No payment is taken on this page yet. Casey will contact you about payment.';
     el('submit').textContent = site.paymentMode === 'stripe' ? 'Sign up & continue to payment' : 'Sign up';
     waiver = S.waiverBlock(el('waivers'), site);
+    S.formFields(el('form'), site);
     var pre = new URLSearchParams(location.search).get('group');
     if (pre) { var r = document.querySelector('input[name=group][value="' + pre.replace(/[^a-z0-9-]/g, '') + '"]'); if (r) { r.checked = true; renderDays(); } }
   });
@@ -135,7 +138,7 @@
     var body = Object.assign({
       player: { name: el('plName').value, dob: el('plDob').value, medical: el('plMed').value },
       groupId: (group() || {}).id, days: days(), hoa: hoa(), firstMonth: el('start').value,
-      parent: { name: el('pName').value, email: el('pEmail').value, phone: el('pPhone').value },
+      parent: { name: el('pName').value, email: el('pEmail').value, phone: el('pPhone').value, address: el('pAddress').value },
       emergency: { name: el('eName').value, phone: el('ePhone').value }, notes: el('notes').value
     }, waiver.read());
     var btn = el('submit'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving...';

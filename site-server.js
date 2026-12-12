@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS day_camp_regs (
 
   // ---------- small helpers ----------
   const str = (v, max = 500) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  // US phone numbers are saved as (xxx) xxx-xxxx, same as the summer camp.
+  const fmtPhone = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : String(v || '').trim(); };
+  const isPhone = v => /^\(\d{3}\) \d{3}-\d{4}$/.test(v);
   const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s || '');
   const json = async req => { try { return JSON.parse(await readBody(req) || '{}'); } catch { return {}; } };
   const token = () => crypto.randomBytes(16).toString('hex');
@@ -94,7 +97,7 @@ CREATE TABLE IF NOT EXISTS day_camp_regs (
 
   function publicSite() {
     const sc = summerCampUrl ? { ...site.summerCamp, link: summerCampUrl } : site.summerCamp;
-    return { ...site, summerCamp: sc, startMonths: startMonths().map(ym => ({ value: ym, label: monthLabel(ym) })), paymentMode: stripeOn() ? 'stripe' : 'offline', testMode: testMode(), camps: listCamps(false) };
+    return { ...site, summerCamp: sc, startMonths: startMonths().map(ym => ({ value: ym, label: monthLabel(ym) })), paymentMode: stripeOn() ? 'stripe' : 'offline', testMode: testMode(), mapsKey: process.env.GOOGLE_MAPS_BROWSER_KEY || '', camps: listCamps(false) };
   }
 
   // ---------- one-day camps ----------
@@ -145,12 +148,15 @@ CREATE TABLE IF NOT EXISTS day_camp_regs (
   // ---------- validation shared by both forms ----------
   function familyErrors(b, errors) {
     const p = b.parent || {}, e = b.emergency || {};
-    const parent = { name: str(p.name, 120), email: str(p.email, 120), phone: str(p.phone, 40) };
-    const emergency = { name: str(e.name, 120), phone: str(e.phone, 40) };
+    const parent = { name: str(p.name, 120), email: str(p.email, 120), phone: fmtPhone(str(p.phone, 40)), address: str(p.address, 200) };
+    const emergency = { name: str(e.name, 120), phone: fmtPhone(str(e.phone, 40)) };
     if (!parent.name) errors.push('Parent/guardian full name is required.');
     if (!isEmail(parent.email)) errors.push('A valid email is required.');
     if (!parent.phone) errors.push('Mobile phone is required.');
+    else if (!isPhone(parent.phone)) errors.push('Mobile phone needs 10 digits, like (770) 555-1234.');
+    if (!parent.address) errors.push('Home address is required.');
     if (!emergency.name || !emergency.phone) errors.push('Emergency contact name and phone are required.');
+    else if (!isPhone(emergency.phone)) errors.push('Emergency contact phone needs 10 digits, like (770) 555-1234.');
     if (!['hoa', 'non-hoa'].includes(b.hoa)) errors.push('Please choose your HOA status.');
     if (!['yes', 'no'].includes(b.photoRelease)) errors.push('Please answer the photo / video release.');
     const signature = str(b.signature, 120);
@@ -217,7 +223,7 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
 @media (max-width:600px){.page{margin:0;border:0;border-radius:0;padding:24px 18px}}@media print{.bar{display:none}body{background:#fff}.page{border:0;margin:0;padding:0;max-width:none}}
 </style></head><body><div class="bar">To keep a copy, choose <b>Save as PDF</b> in the print window.<button type="button" onclick="window.print()">Save or print</button></div><div class="page">
 <h1>${esc(site.businessName)}</h1><div class="m">${esc(site.legalName)} · Signed waiver, ${kind === 'lesson' ? 'lesson sign-up' : 'camp registration'} #${id}</div>
-<h2>Family</h2><div class="box"><div><strong>${esc(d.parent.name)}</strong> · ${esc(d.parent.email)} · ${esc(d.parent.phone)}</div>${who}</div>
+<h2>Family</h2><div class="box"><div><strong>${esc(d.parent.name)}</strong> · ${esc(d.parent.email)} · ${esc(d.parent.phone)}</div>${d.parent.address ? `<div>${esc(d.parent.address)}</div>` : ''}${who}</div>
 <h2>Participation waiver</h2>${para(d.waiverText)}<div class="choice">&#9745; Agreed</div>
 <h2>Photo / video release</h2>${para(d.photoReleaseText)}<div class="choice">${d.photoRelease ? '&#9745; Yes, I grant permission' : '&#9746; No, I do not grant permission'}</div>
 <h2>Signature</h2><div class="sig">${d.signatureImage ? `<img src="${d.signatureImage}" alt="Signature">` : ''}<div><strong>${esc(d.signature)}</strong>, parent or legal guardian</div><div class="m">Signed electronically ${esc(when)}</div></div>
@@ -227,19 +233,19 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
   // ---------- Google Sheet tabs ----------
   function sheetTabs() {
     const tabs = [];
-    const lessonHead = ['Sign-up #', 'Status', 'Group', 'Days', 'Monthly', 'First month', 'Player', 'DOB', 'Medical', 'Parent', 'Email', 'Phone', 'HOA', 'Emergency contact', 'Emergency phone', 'Photo OK', 'Notes', 'Stops after', 'Signed up'];
+    const lessonHead = ['Sign-up #', 'Status', 'Group', 'Days', 'Monthly', 'First month', 'Player', 'DOB', 'Medical', 'Parent', 'Email', 'Phone', 'Address', 'HOA', 'Emergency contact', 'Emergency phone', 'Photo OK', 'Notes', 'Stops after', 'Signed up'];
     const rows = db.prepare('SELECT * FROM lesson_signups ORDER BY group_id, id').all().map(r => {
       const d = JSON.parse(r.data);
       return [r.id, r.status, d.groupName, d.days.map(x => DAY_NAMES[x]).join(', '), r.monthly, monthLabel(r.first_month), d.player.name, d.player.dob, d.player.medical,
-        d.parent.name, d.parent.email, d.parent.phone, d.hoa ? 'Yes' : 'No', d.emergency.name, d.emergency.phone, d.photoRelease ? 'Yes' : 'No', [d.notes, r.notes].filter(Boolean).join(' / '), r.stop_at || '', r.created_at];
+        d.parent.name, d.parent.email, d.parent.phone, d.parent.address || '', d.hoa ? 'Yes' : 'No', d.emergency.name, d.emergency.phone, d.photoRelease ? 'Yes' : 'No', [d.notes, r.notes].filter(Boolean).join(' / '), r.stop_at || '', r.created_at];
     });
     tabs.push({ name: 'Lessons', rows: [lessonHead].concat(rows) });
     listCamps(true).filter(c => c.status !== 'draft').forEach(c => {
-      const head = ['Registration #', 'Status', 'Child', 'Age', 'Medical', 'Parent', 'Email', 'Phone', 'HOA', 'Emergency contact', 'Emergency phone', 'Photo OK', 'Family total', 'Notes', 'Registered'];
+      const head = ['Registration #', 'Status', 'Child', 'Age', 'Medical', 'Parent', 'Email', 'Phone', 'Address', 'HOA', 'Emergency contact', 'Emergency phone', 'Photo OK', 'Family total', 'Notes', 'Registered'];
       const out = [head];
       db.prepare('SELECT * FROM day_camp_regs WHERE camp_id = ? ORDER BY id').all(c.id).forEach(r => {
         const d = JSON.parse(r.data);
-        d.kids.forEach(k => out.push([r.id, r.status, k.name, k.age, k.medical, d.parent.name, d.parent.email, d.parent.phone, d.hoa ? 'Yes' : 'No', d.emergency.name, d.emergency.phone, d.photoRelease ? 'Yes' : 'No', r.total, [d.notes, r.notes].filter(Boolean).join(' / '), r.created_at]));
+        d.kids.forEach(k => out.push([r.id, r.status, k.name, k.age, k.medical, d.parent.name, d.parent.email, d.parent.phone, d.parent.address || '', d.hoa ? 'Yes' : 'No', d.emergency.name, d.emergency.phone, d.photoRelease ? 'Yes' : 'No', r.total, [d.notes, r.notes].filter(Boolean).join(' / '), r.created_at]));
       });
       tabs.push({ name: `Camp: ${c.name} (${c.date.slice(5).replace('-', '/')})`.slice(0, 95), rows: out });
     });
