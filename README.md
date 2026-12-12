@@ -39,6 +39,17 @@ Then open http://localhost:3000 (family form) and http://localhost:3000/admin (a
 
 Data is saved in `data/camp.db` (a single file). Back it up.
 
+## Main caseysaces.com pages (lessons and one-day camps)
+
+The same app also runs Casey's year-round site. Content (groups, prices, bio, waiver) lives in `site.json`; the code is in `site-server.js` and `public/home.html`, `lessons.html`, `daycamp.html`, `site-admin.html`.
+
+- **Home** at `/home` (and at `/` once `SITE_HOME=main` is set in Render, when caseysaces.com points here). The summer camp is also at `/summercamp`.
+- **Lessons** at `/lessons/signup`: player, group, day(s), HOA, first month, waiver and signature. With Stripe connected the family pays the first month by card, and Stripe then charges the same card on the 5th of each month (`chargeDay` in `site.json`). In Stripe this shows as a subscription in a "trial" until the next 5th; that is just how the billing date is moved. Families can change their card from their thank-you page (turn on the Customer portal in Stripe: Settings > Billing > Customer portal).
+- **One-day camps**: Casey adds them on the admin page (date, ages, prices for 1/2/3 children, optional capacity and flyer) and sets them to Open. Each gets its own page at `/camps/<name-year>`. One card payment at registration.
+- **Admin** at `/admin/site` (same logins as the camp admin): players by group with status (active, card failed, not paid yet, stopped), change a player's group/days/price, stop billing after the paid month or now, a weekly schedule, payments, and one-day camps with their registrations.
+- **Google Sheet**: a "Lessons" tab and one tab per one-day camp are added to the same sheet. No change to the Apps Script is needed.
+- **Stripe webhook** events needed (same endpoint `/api/stripe-webhook`): `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.deleted`.
+
 ## Deploying
 
 The live site runs on Render. Pushing to `main` on GitHub should deploy it automatically within a couple of minutes (Render: service > Settings > Auto-Deploy: On Commit). If a change doesn't show up, use Manual Deploy > Deploy latest commit in Render.
