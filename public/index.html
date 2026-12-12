@@ -122,6 +122,7 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
 .site-note{margin:4px 0 0}
 .btn-waiver{display:inline-block;background:#17583a;color:#fff;text-decoration:none;font-weight:600;border-radius:99px;padding:12px 22px;margin-top:6px}
 .btn-waiver:hover{background:#1f6b45}
+.testbar{background:#b45309;color:#fff;text-align:center;font-size:14px;padding:8px 16px;position:sticky;top:0;z-index:50}.testbar b{letter-spacing:.06em;margin-right:6px}
 .demo{background:var(--ball);color:#1d2a22;text-align:center;font-size:14px;padding:6px 16px;font-weight:500}
 .about{display:grid;grid-template-columns:1.2fr 1fr;gap:22px}
 .about h3{font-size:15px;margin:14px 0 6px}
@@ -151,6 +152,7 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
 </style>
 </head>
 <body>
+<div class="testbar" id="testBar" hidden><b>TEST MODE</b> Registrations here are practice only and no card is charged.</div>
 <div class="demo" id="demoBar" hidden>Preview only. Nothing here is real or saved anywhere but this browser. <a href="#" id="toAdmin">See Casey's admin view</a></div>
 <header><div class="wrap">
   <div>
@@ -485,6 +487,7 @@ var sigRO=new ResizeObserver(function(){ if(!sigDrawn) sigSize(); }); sigRO.obse
 
 api.config().then(function(cfg){
   CFG=cfg;
+  if(cfg.testMode) el('testBar').hidden=false;
   if(cfg.mapsKey) setupAddressFinder(el('pAddress'), cfg.mapsKey);
   document.title = cfg.campName + ' ' + cfg.year;
   el('campYear').textContent = cfg.year;
@@ -511,8 +514,8 @@ api.config().then(function(cfg){
   el('waiverText').textContent = cfg.waiverText;
   el('photoText').textContent = cfg.photoWaiverText;
   el('refund').textContent = cfg.refundPolicy;
-  el('payNote').textContent = cfg.paymentMode==='stripe' ? 'Next you\'ll pay securely by card.' : 'No payment is taken on this page. Casey will email payment instructions.';
-  el('submit').textContent = cfg.paymentMode==='stripe' ? 'Continue to payment' : 'Register';
+  el('payNote').textContent = cfg.paymentMode==='simulated' ? 'Test mode: next you\'ll see a practice payment page. No card is charged.' : cfg.paymentMode==='stripe' ? 'Next you\'ll pay securely by card.' : 'No payment is taken on this page. Casey will email payment instructions.';
+  el('submit').textContent = cfg.paymentMode==='offline' ? 'Register' : 'Continue to payment';
   el('foot').textContent = cfg.organizer+' · Questions? '+cfg.contactEmail+' · '+cfg.contactPhone;
   if(DEMO){ el('demoBar').hidden=false; }
   if(showThanksFromUrl()) return;

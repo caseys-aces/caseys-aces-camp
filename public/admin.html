@@ -36,6 +36,8 @@ button,a.btn,select{font:inherit;border:1px solid var(--line);background:var(--c
 button.btn.primary,a.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .sheetbox{text-align:right}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.pill.test{background:#b45309;color:#fff}
+.testcard{border-left:6px solid var(--muted)}.testcard.on{border-left-color:#b45309;background:#fff8ef}
 .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;margin:10px 0 4px}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
@@ -55,6 +57,7 @@ h3:first-child{margin-top:0}
     <div class="sheetbox"><div id="sheetState" class="muted">Google Sheet: checking…</div>
       <div class="row" style="justify-content:flex-end;margin-top:6px"><button id="syncNow" class="btn primary" type="button">Sync to Google Sheet now</button>
       <a class="btn" id="exportAll" href="#">Download CSV</a></div></div></div>
+  <div id="testCard"></div>
   <div class="stats" id="stats"></div>
   <h2 style="font-family:Fraunces,Georgia,serif;font-size:20px">Weeks</h2>
   <div class="weeks" id="weeks"></div>
@@ -90,6 +93,13 @@ function render(){
   var weeksSold=live.reduce(function(s,r){return s+r.enrollments.length;},0);
   var paid=live.filter(function(r){return r.status==='paid';}).reduce(function(s,r){return s+r.total;},0);
   var owed=live.filter(function(r){return r.status==='unpaid';}).reduce(function(s,r){return s+r.total;},0);
+  var nTest=regs.filter(function(r){return r.test;}).length, tm=cfg.testMode;
+  document.getElementById('testCard').innerHTML='<div class="card testcard'+(tm?' on':'')+'"><div><strong>'+(tm?'Test mode is ON':'Test mode is off')+'</strong> <span class="muted">'+
+    (tm?'New registrations are marked TEST and '+(cfg.paymentMode==='stripe'?'pay through Stripe test checkout (card 4242 4242 4242 4242).':'go to a practice payment page instead of a real one.')+' A banner on the sign-up page says so.'
+       :'The site is taking real registrations'+(state.data.stripeKey==='live'?' and real card payments.':'.'))+'</span>'+
+    (nTest?'<div class="muted" style="margin-top:4px">'+nTest+' test registration'+(nTest===1?'':'s')+' on file (marked TEST below and in the sheet).</div>':'')+'</div>'+
+    (full?'<div class="row" style="gap:8px;margin-top:10px">'+(nTest?'<button class="btn" type="button" id="delTest">Delete '+nTest+' test registration'+(nTest===1?'':'s')+'</button>':'')+
+      '<button class="btn'+(tm?' primary':'')+'" type="button" id="toggleTest" data-on="'+(tm?'0':'1')+'">'+(tm?'Turn off test mode (go live)':'Turn test mode back on')+'</button></div>':'')+'</div>';
   document.getElementById('stats').innerHTML=
     stat('Families',live.length)+stat('Campers',campers)+stat('Camper-weeks',weeksSold)+stat('Paid',money(paid))+stat('Still owed',money(owed));
   document.getElementById('exportAll').href = api.csvUrl ? api.csvUrl() : '#';
@@ -128,14 +138,14 @@ function render(){
         var med=[x.c.allergies&&'Allergies: '+x.c.allergies, x.c.medications&&'Meds: '+x.c.medications, x.c.medical].filter(Boolean).join(' · ');
         return '<tr><td><strong>'+esc(x.c.lastName)+', '+esc(x.c.firstName)+'</strong></td><td>'+age(x.c.dob,cfg.ageAsOf)+'</td><td>'+esc(x.w.fullLabel)+'</td><td>'+esc(x.o.id==='4day'?'4':'5')+'</td>'+
           '<td class="med">'+esc(med)+(x.r.data.photoRelease?'':'<br><strong>No photos</strong>')+'</td><td>'+esc(x.r.data.parent.firstName+' '+x.r.data.parent.lastName)+'<br><span class="muted">'+esc(x.r.data.parent.phone)+'</span></td><td>'+esc(x.c.pickup)+'</td>'+
-          '<td><span class="pill '+x.r.status+'">'+x.r.status+'</span></td></tr>';
+          '<td>'+(x.r.test?'<span class="pill test">TEST</span> ':'')+'<span class="pill '+x.r.status+'">'+x.r.status+'</span></td></tr>';
       }).join('') || '<tr><td colspan="8" class="muted">No campers yet.</td></tr>')+'</tbody></table>';
   } else {
     html='<table><thead><tr><th>#</th><th>Family</th><th>Campers and weeks</th><th>HOA</th><th>Total</th><th>Status</th><th>Registered</th></tr></thead><tbody>'+
       (regs.map(function(r){
         var cw=r.data.campers.map(function(c,i){ var ws=r.enrollments.filter(function(e){return e.camper_index===i;}).map(function(e){var w=cfg.weeks.find(function(w){return w.id===e.week_id;}); return (multi?w.siteName+' ':'')+w.label.replace('Week ','W')+(e.option_id==='4day'?' (4d)':'');}); return esc(c.firstName)+': '+ws.join(', '); }).join('<br>');
         return '<tr><td>'+r.id+'</td><td><strong>'+esc(r.data.parent.lastName)+'</strong>, '+esc(r.data.parent.firstName)+'<br><span class="muted">'+esc(r.data.parent.email)+'</span></td><td>'+cw+'</td><td>'+(r.data.isMember?'Yes':'No')+'</td><td>'+money(r.total)+'</td>'+
-          '<td>'+(full?'<select data-status="'+r.id+'">'+['unpaid','paid','cancelled'].map(function(s){return '<option'+(r.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>':'<span class="pill '+r.status+'">'+r.status+'</span>')+'</td><td class="muted">'+new Date(r.created_at).toLocaleDateString()+'<br><a href="'+(api.waiverUrl?api.waiverUrl(r.id):'#')+'" target="_blank" rel="noopener">Signed waivers</a></td></tr>';
+          '<td>'+(r.test?'<span class="pill test">TEST</span> ':'')+(full?'<select data-status="'+r.id+'">'+['unpaid','paid','cancelled'].map(function(s){return '<option'+(r.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>':'<span class="pill '+r.status+'">'+r.status+'</span>')+'</td><td class="muted">'+new Date(r.created_at).toLocaleDateString()+'<br><a href="'+(api.waiverUrl?api.waiverUrl(r.id):'#')+'" target="_blank" rel="noopener">Signed waivers</a></td></tr>';
       }).join('') || '<tr><td colspan="7" class="muted">No registrations yet.</td></tr>')+'</tbody></table>';
   }
   document.getElementById('table').innerHTML=html;
@@ -178,6 +188,11 @@ function afterUserChange(r, okText){
 function stat(l,v){ return '<div class="stat"><span class="muted">'+l+'</span><b>'+v+'</b></div>'; }
 
 document.addEventListener('click',function(e){
+  if(e.target.id==='toggleTest'){ var on=e.target.dataset.on==='1';
+    if(!on && !confirm('Turn off test mode? New registrations will be real'+(state.data.stripeKey==='live'?' and cards will be charged':'')+'. Existing test registrations stay marked TEST until you delete them.')) return;
+    api.post('test-mode',{on:on}).then(load); return; }
+  if(e.target.id==='delTest'){ if(!confirm('Delete all test registrations? This removes them from the admin, the spots count and the Google Sheet, and cannot be undone. Real registrations are not touched.')) return;
+    api.post('delete-test').then(load); return; }
   var b=e.target.closest('[data-reset],[data-active],[data-del]');
   if(b){
     if(b.dataset.reset){ var pw=prompt('New password for this login (8+ characters):'); if(!pw) return;
