@@ -3,7 +3,7 @@
 //
 // Rules (copied from how RegFox was set up in 2026):
 //  - Each week is priced by option (4-day / 5-day) and HOA membership.
-//  - Siblings: every camper after the first gets a flat sibling discount.
+//  - Siblings: every camper after the first gets the sibling discount off each week.
 //  - Discount codes (e.g. returning camper 10%) apply per camper.
 //  - Only ONE discount per camper: whichever saves the family more.
 (function (root) {
@@ -25,19 +25,19 @@
     var sibling = (config.siblingDiscount || 0);
     campers.forEach(function (c, ci) {
       var name = ((c.firstName || '') + ' ' + (c.lastName || '')).trim() || 'Camper ' + (ci + 1);
-      var sub = 0;
+      var sub = 0, nWeeks = 0;
       (c.weeks || []).forEach(function (sel) {
         var week = config.weeks.find(function (w) { return w.id === sel.weekId; });
         var opt = weekOptions(config, week).find(function (o) { return o.id === sel.optionId; });
         if (!week || !opt) return;
         var base = isMember ? opt.price.member : opt.price.nonMember;
-        sub += base;
+        sub += base; nWeeks++;
         lines.push({ camperIndex: ci, camper: name, weekId: week.id, week: week.fullLabel || week.label,
           optionId: opt.id, option: opt.label, base: base });
       });
       if (!sub) return;
       var codeAmt = codeObj ? round(sub * codeObj.percent / 100) : 0;
-      var sibAmt = ci > 0 ? Math.min(sibling, sub) : 0;
+      var sibAmt = ci > 0 ? Math.min(sibling * nWeeks, sub) : 0;
       if (codeAmt || sibAmt) {
         if (codeAmt >= sibAmt) discounts.push({ camperIndex: ci, camper: name, label: codeObj.label + ' (' + codeObj.percent + '%)', amount: codeAmt });
         else discounts.push({ camperIndex: ci, camper: name, label: 'Sibling discount', amount: sibAmt });
