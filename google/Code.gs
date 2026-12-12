@@ -28,7 +28,8 @@ function doPost(e) {
 
     const stamp = 'Updated automatically by the camp website · ' +
       Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d, yyyy h:mm a');
-    ss.getSheetByName('Families').getRange(1, 1).setNote(stamp);
+    const first = ss.getSheetByName('Families') || ss.getSheets()[0];
+    first.getRange(1, 1).setNote(stamp);
     return reply({ ok: true });
   } catch (err) {
     return reply({ ok: false, error: String(err) });

@@ -14,7 +14,7 @@ const crypto = require('node:crypto');
 const DAY_NAMES = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 
 module.exports = function createSite(ctx) {
-  const { db, send, readBody, adminUser, needAdmin, logAction, stripe, paymentMode, testMode, publicUrl, syncSheetSoon, contactEmail } = ctx;
+  const { db, send, readBody, adminUser, needAdmin, logAction, stripe, paymentMode, testMode, publicUrl, summerCampUrl, syncSheetSoon, contactEmail } = ctx;
   // Stripe is used only when the camp's payment mode says so: in test mode that means a sk_test_ key only.
   const stripeOn = () => paymentMode() === 'stripe';
   const site = JSON.parse(fs.readFileSync(path.join(__dirname, 'site.json'), 'utf8'));
@@ -93,7 +93,8 @@ CREATE TABLE IF NOT EXISTS day_camp_regs (
   }
 
   function publicSite() {
-    return { ...site, startMonths: startMonths().map(ym => ({ value: ym, label: monthLabel(ym) })), paymentMode: stripeOn() ? 'stripe' : 'offline', testMode: testMode(), camps: listCamps(false) };
+    const sc = summerCampUrl ? { ...site.summerCamp, link: summerCampUrl } : site.summerCamp;
+    return { ...site, summerCamp: sc, startMonths: startMonths().map(ym => ({ value: ym, label: monthLabel(ym) })), paymentMode: stripeOn() ? 'stripe' : 'offline', testMode: testMode(), camps: listCamps(false) };
   }
 
   // ---------- one-day camps ----------
@@ -316,7 +317,7 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
     const lessons = db.prepare('SELECT * FROM lesson_signups ORDER BY id DESC').all().map(r => ({ ...r, data: JSON.parse(r.data),
       payments: db.prepare('SELECT amount, status, at, note FROM lesson_payments WHERE signup_id = ? ORDER BY id DESC').all(r.id) }));
     const camps = listCamps(true).map(c => ({ ...c, regs: db.prepare('SELECT * FROM day_camp_regs WHERE camp_id = ? ORDER BY id DESC').all(c.id).map(r => ({ ...r, data: JSON.parse(r.data) })) }));
-    return { site, lessons, camps, stripe: stripeOn(), testMode: testMode() };
+    return { site, lessons, camps, stripe: stripeOn(), testMode: testMode(), campAdmin: summerCampUrl ? summerCampUrl + '/admin' : '/admin' };
   }
 
   const PAGES = { '/home': 'home.html', '/lessons': 'lessons.html', '/lessons/signup': 'lessons.html', '/lessons/thanks': 'lessons.html', '/camps/thanks': 'daycamp.html', '/site.css': 'site.css', '/site.js': 'site.js', '/admin/site': 'site-admin.html' };

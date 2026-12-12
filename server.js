@@ -28,6 +28,9 @@ const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || '';
 const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
 const GOOGLE_SHEET_URL = process.env.GOOGLE_SHEET_URL || '';
 const GOOGLE_SHEET_SECRET = process.env.GOOGLE_SHEET_SECRET || '';
+const ROLE = process.env.SITE_ROLE === 'main' ? 'main' : 'camp';
+const MAIN_SITE_URL = ROLE === 'camp' ? (process.env.MAIN_SITE_URL || '').replace(/\/$/, '') : '';
+const SUMMER_CAMP_URL = ROLE === 'main' ? (process.env.SUMMER_CAMP_URL || '').replace(/\/$/, '') : '';
 const PUBLIC_URL = (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 
 const config = prepareConfig(JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')));
@@ -357,11 +360,14 @@ async function syncSheet() {
     name: `${w.fullLabel} (${w.start.slice(5).replace('-', '/')})`,
     rows: [ROSTER_HEAD].concat(all.slice(1).filter(row => row[2] === w.fullLabel && !String(row[1]).endsWith('cancelled')))
   }));
-  try { weeks.push(...site.sheetTabs()); } catch (e) { console.error('Lesson/day camp tabs:', e.message); }
+  // Each service writes only its own tabs, so two services can share one Sheet.
+  let payload = { secret: GOOGLE_SHEET_SECRET, campName: `${config.campName} ${config.year}`, families, allCampers: all, weeks };
+  if (ROLE === 'main') payload = { secret: GOOGLE_SHEET_SECRET, campName: 'Casey\'s Aces', weeks: site.sheetTabs() };
+  else if (!MAIN_SITE_URL) { try { weeks.push(...site.sheetTabs()); } catch (e) { console.error('Lesson/day camp tabs:', e.message); } }
   try {
     const res = await fetch(GOOGLE_SHEET_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain' }, redirect: 'follow',
-      body: JSON.stringify({ secret: GOOGLE_SHEET_SECRET, campName: `${config.campName} ${config.year}`, families, allCampers: all, weeks })
+      body: JSON.stringify(payload)
     });
     const text = await res.text();
     let out; try { out = JSON.parse(text); } catch { out = { ok: false, error: 'Unexpected reply from Google (is the script deployed for "Anyone"?)' }; }
@@ -373,20 +379,29 @@ async function syncSheet() {
   return sheetStatus;
 }
 
-// SITE_HOME=main makes the caseysaces.com home page the front page (summer camp moves to /summercamp).
-// Until then the front page stays the summer camp and the new home page is at /home.
-const MAIN_HOME = process.env.SITE_HOME === 'main';
-const STATIC = { '/': MAIN_HOME ? 'home.html' : 'index.html', '/summercamp': 'index.html', '/admin': 'admin.html', '/pricing.js': 'pricing.js', '/waiver.js': 'waiver.js', '/address.js': 'address.js', '/thanks': 'index.html' };
+// Two Render services run this same code:
+//  - the camp service (default): the summer camp at /. If MAIN_SITE_URL is set, the lesson and
+//    one-day camp pages send people there instead.
+//  - the caseysaces.com service (SITE_ROLE=main): home page at /, lessons, one-day camps and
+//    /admin/site. The summer camp link goes to SUMMER_CAMP_URL.
+const STATIC = { '/': ROLE === 'main' ? 'home.html' : 'index.html', '/summercamp': 'index.html', '/admin': 'admin.html', '/pricing.js': 'pricing.js', '/waiver.js': 'waiver.js', '/address.js': 'address.js', '/thanks': 'index.html' };
 
 const site = require('./site-server.js')({
   db, send, readBody, adminUser, needAdmin, logAction, stripe, paymentMode, testMode,
-  publicUrl: PUBLIC_URL, syncSheetSoon: () => syncSheetSoon(), contactEmail: config.contactEmail
+  publicUrl: PUBLIC_URL, summerCampUrl: SUMMER_CAMP_URL, syncSheetSoon: () => syncSheetSoon(), contactEmail: config.contactEmail
 });
 
 // ---------- routes ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
+    const go = to => { res.writeHead(302, { Location: to }); res.end(); };
+    if (req.method === 'GET' && ROLE === 'main') {
+      if (url.pathname === '/admin') return go('/admin/site');
+      if (SUMMER_CAMP_URL && ['/summercamp', '/thanks'].includes(url.pathname)) return go(SUMMER_CAMP_URL + (url.pathname === '/thanks' ? url.pathname + url.search : '/'));
+    }
+    if (req.method === 'GET' && MAIN_SITE_URL && (url.pathname === '/home' || /^\/(lessons|camps)(\/|$)/.test(url.pathname)))
+      return go(MAIN_SITE_URL + (url.pathname === '/home' ? '/' : url.pathname + url.search));
     if (req.method === 'GET' && STATIC[url.pathname]) {
       const file = STATIC[url.pathname];
       if (file === 'admin.html' && !isAdmin(req)) return needAdmin(res);
