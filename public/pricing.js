@@ -12,6 +12,11 @@
     var c = String(code).trim().toUpperCase();
     return (config.discountCodes || []).find(function (d) { return d.code.toUpperCase() === c; }) || null;
   }
+  // A week may limit its day options (e.g. a 4-day-only holiday week).
+  function weekOptions(config, week) {
+    if (!week || !Array.isArray(week.options) || !week.options.length) return config.options;
+    return config.options.filter(function (o) { return week.options.indexOf(o.id) >= 0; });
+  }
   function round(n) { return Math.round(n * 100) / 100; }
 
   function priceRegistration(config, isMember, campers, code) {
@@ -23,7 +28,7 @@
       var sub = 0;
       (c.weeks || []).forEach(function (sel) {
         var week = config.weeks.find(function (w) { return w.id === sel.weekId; });
-        var opt = config.options.find(function (o) { return o.id === sel.optionId; });
+        var opt = weekOptions(config, week).find(function (o) { return o.id === sel.optionId; });
         if (!week || !opt) return;
         var base = isMember ? opt.price.member : opt.price.nonMember;
         sub += base;
@@ -76,7 +81,7 @@
     return config.sites.filter(function (x) { return age >= x.ageMin && age <= x.ageMax; });
   }
 
-  var api = { priceRegistration: priceRegistration, prepareConfig: prepareConfig, eligibleSites: eligibleSites, ageOn: ageOn };
+  var api = { priceRegistration: priceRegistration, prepareConfig: prepareConfig, eligibleSites: eligibleSites, ageOn: ageOn, weekOptions: weekOptions };
   if (typeof module !== 'undefined') module.exports = api;
   else Object.keys(api).forEach(function (k) { root[k] = api[k]; });
 })(this);
