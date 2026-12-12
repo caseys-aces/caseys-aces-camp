@@ -113,7 +113,7 @@ function players() {
       '<td><span class="dot" style="background:' + esc(g.color) + '"></span>' + esc(g.name) + '<div class="muted">' + esc(d.days.map(function (x) { return DAYS[x]; }).join(', ')) + '</div></td>' +
       '<td>' + money(l.monthly) + '<div class="muted">' + (d.hoa ? 'HOA' : 'Non-HOA') + '</div></td>' +
       '<td><span class="pill ' + l.status + '">' + STATUS[l.status] + '</span>' + (l.stop_at ? '<div class="muted">Stops ' + esc(l.stop_at) + '</div>' : '') + '<div class="muted">From ' + esc(monthName(l.first_month)) + '</div></td>' +
-      '<td>' + esc(d.parent.name) + '<div class="muted"><a href="tel:' + esc(d.parent.phone) + '">' + esc(d.parent.phone) + '</a><br><a href="mailto:' + esc(d.parent.email) + '">' + esc(d.parent.email) + '</a></div>' +
+      '<td>' + esc(d.parent.name) + (d.parent.address ? '<div class="muted">' + esc(d.parent.address) + '</div>' : '') + '<div class="muted"><a href="tel:' + esc(d.parent.phone) + '">' + esc(d.parent.phone) + '</a><br><a href="mailto:' + esc(d.parent.email) + '">' + esc(d.parent.email) + '</a></div>' +
         '<div class="muted">Emergency: ' + esc(d.emergency.name) + ' ' + esc(d.emergency.phone) + '</div>' + (d.notes ? '<div>Note: ' + esc(d.notes) + '</div>' : '') + '</td>' +
       '<td>' + (d.photoRelease ? 'Photos OK' : '<b>No photos</b>') + '<div><a href="/admin/lesson-waiver/' + l.id + '" target="_blank">Waiver</a></div></td><td>' + acts + '</td></tr>';
   }).join('');
@@ -168,7 +168,7 @@ function camps() {
     var regs = c.regs.map(function (r) {
       var d = r.data;
       return '<tr><td>#' + r.id + (d.test ? ' <span class="pill unpaid">TEST</span>' : '') + '<div class="muted">' + when(r.created_at) + '</div></td><td>' + d.kids.map(function (k) { return esc(k.name) + ' (' + esc(k.age) + ')' + (k.medical ? ' <span class="med">' + esc(k.medical) + '</span>' : ''); }).join('<br>') + '</td>' +
-        '<td>' + esc(d.parent.name) + '<div class="muted">' + esc(d.parent.phone) + '<br>' + esc(d.parent.email) + '</div><div class="muted">Emergency: ' + esc(d.emergency.name) + ' ' + esc(d.emergency.phone) + '</div></td>' +
+        '<td>' + esc(d.parent.name) + '<div class="muted">' + (d.parent.address ? esc(d.parent.address) + '<br>' : '') + esc(d.parent.phone) + '<br>' + esc(d.parent.email) + '</div><div class="muted">Emergency: ' + esc(d.emergency.name) + ' ' + esc(d.emergency.phone) + '</div></td>' +
         '<td>' + money(r.total) + '<div class="muted">' + (d.hoa ? 'HOA' : 'Non-HOA') + '</div></td><td>' + (d.photoRelease ? 'Photos OK' : '<b>No photos</b>') + '<div><a href="/admin/daycamp-waiver/' + r.id + '" target="_blank">Waiver</a></div></td>' +
         '<td>' + (full() ? '<select data-reg="' + r.id + '">' + ['unpaid', 'paid', 'cancelled'].map(function (s) { return '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' : '<span class="pill ' + r.status + '">' + r.status + '</span>') + '</td></tr>';
     }).join('');

@@ -106,3 +106,6 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
 .note{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
 footer.foot{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 24px}
 @media (max-width:520px){.card{padding:16px}}
+.addr-list{position:absolute;left:0;right:0;top:100%;z-index:20;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.addr-list li{padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px}
+.addr-list li:hover,.addr-list li.on{background:var(--accent-soft)}
