@@ -253,7 +253,8 @@ const authCache = new Map();          // sha256(header) -> {user, until}
 const failures = new Map();           // ip -> {n, until}
 function clearAuthCache() { authCache.clear(); }
 function clientIp(req) { return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); }
-function adminUser(req) {
+// Every login, including check-in only ones. Those are kept out of the admin pages by adminUser.
+function staffUser(req) {
   const h = req.headers.authorization || '';
   if (!h.startsWith('Basic ')) return null;
   const ip = clientIp(req), f = failures.get(ip);
@@ -284,10 +285,15 @@ function adminUser(req) {
   authCache.set(key, { user, until: Date.now() + 10 * 60 * 1000 });
   return user;
 }
+function adminUser(req) { const u = staffUser(req); return u && u.role !== 'checkin' ? u : null; }
 function isAdmin(req) { return !!adminUser(req); }
 function needAdmin(res) {
   res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Camp admin"' });
   res.end('Password required');
+}
+function needStaff(res) {
+  res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Camp admin"', 'Content-Type': 'text/plain' });
+  res.end('Please sign in with your camp login.');
 }
 function logAction(user, action) {
   db.prepare('INSERT INTO admin_log (at, who, action) VALUES (?, ?, ?)').run(new Date().toISOString(), user.name, action.slice(0, 500));
@@ -301,7 +307,7 @@ function userErrors(b, creating) {
   if (creating && b.username === 'owner') e.push('That username is reserved.');
   if (creating && !b.name) e.push('Please give their name.');
   if ((creating || b.password != null) && String(b.password || '').length < 8) e.push('Password must be at least 8 characters.');
-  if (b.role != null && !['full', 'view'].includes(b.role)) e.push('Pick full access or view only.');
+  if (b.role != null && !['full', 'view', 'checkin'].includes(b.role)) e.push('Pick full access, view only or check-in only.');
   return e;
 }
 
@@ -391,6 +397,8 @@ const site = require('./site-server.js')({
   publicUrl: PUBLIC_URL, summerCampUrl: SUMMER_CAMP_URL, syncSheetSoon: () => syncSheetSoon(), contactEmail: config.contactEmail
 });
 
+const checkin = require('./checkin.js')({ db, send, readBody, staffUser, needStaff, config });
+
 // ---------- routes ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -410,6 +418,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && url.pathname === '/api/config') return send(res, 200, publicConfig());
+    if (await checkin.handle(req, res, url)) return;
     if (await site.handle(req, res, url)) return;
 
     // signed waivers: families open theirs with the private link; admins open anyone's
@@ -550,7 +559,7 @@ button{display:block;width:100%;padding:14px;border-radius:12px;border:0;font-si
         if (e.length) return send(res, 400, { errors: e });
         db.prepare('INSERT INTO admin_users (username, name, pass_hash, role, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)')
           .run(b.username, b.name, hashPassword(b.password), b.role, new Date().toISOString(), me.name);
-        logAction(me, `Added login "${b.username}" for ${b.name} (${b.role === 'full' ? 'full access' : 'view only'})`);
+        logAction(me, `Added login "${b.username}" for ${b.name} (${{ full: 'full access', view: 'view only', checkin: 'check-in only' }[b.role]})`);
         return send(res, 200, { ok: true });
       }
       if (req.method === 'POST' && url.pathname === '/api/admin/my-password') {
@@ -579,7 +588,7 @@ button{display:block;width:100%;padding:14px;border-radius:12px;border:0;font-si
         const e = userErrors(b, false);
         if (e.length) return send(res, 400, { errors: e });
         const did = [];
-        if (b.role != null && b.role !== row.role) { db.prepare('UPDATE admin_users SET role = ? WHERE id = ?').run(b.role, row.id); did.push(b.role === 'full' ? 'gave full access' : 'set to view only'); }
+        if (b.role != null && b.role !== row.role) { db.prepare('UPDATE admin_users SET role = ? WHERE id = ?').run(b.role, row.id); did.push({ full: 'gave full access', view: 'set to view only', checkin: 'set to check-in only' }[b.role]); }
         if (b.active != null && !!b.active !== !!row.active) { db.prepare('UPDATE admin_users SET active = ? WHERE id = ?').run(b.active ? 1 : 0, row.id); did.push(b.active ? 'turned on' : 'turned off'); }
         if (b.password != null) { db.prepare('UPDATE admin_users SET pass_hash = ? WHERE id = ?').run(hashPassword(b.password), row.id); did.push('reset password'); }
         clearAuthCache();

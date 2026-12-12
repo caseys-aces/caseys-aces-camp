@@ -21,6 +21,13 @@ A small website where families register one or more children for one or more wee
 - Download any week, or everything, as a CSV backup
 - **Logins and activity** tab: give each person their own username and password, with full access (mark payments, manage logins) or view only (see rosters and health notes). Turn a login off or remove it at any time. A log shows who changed which payment or login and when.
 
+**For camp staff (`/checkin`, made for phones)**
+- Pick the day (opens on today; arrows jump between camp days). Summer camp shows one list per site for that day (4-day campers are left off Fridays, except in a 4-day-only week); on the caseysaces.com service it shows that day's one-day camps.
+- Tap **Check in** as kids arrive. Tap **Check out** at pickup and choose who picked them up from the parent, second contact, pickup list or emergency contact, or type another name (with a warning that they are not on the list). Every step records the time and who did it, and can be undone.
+- Counts of not here yet / here now / gone home (tap to filter), name search, and allergy, meds, health notes, no-photos, unpaid and TEST tags. Tap a name for health details, the pickup list and Call/Text buttons for parent and emergency contacts.
+- Phones refresh every 20 seconds, so several staff can check kids in at once.
+- Any login works. Give counselors a **Check-in only** login (Logins and activity tab): it opens `/checkin` and nothing else, no payments or admin pages. Tip: on iPhone, Share > Add to Home Screen.
+
 ## Changing prices, weeks, wording
 
 Everything lives in `config.json`. Weeks, capacity, prices, discount codes, waiver text, refund policy, schedule.

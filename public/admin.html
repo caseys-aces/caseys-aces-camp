@@ -53,7 +53,7 @@ h3:first-child{margin-top:0}
 </head>
 <body>
 <div class="wrap">
-  <div class="row"><div><h1 id="title">Camp admin</h1><div class="muted">Registrations, rosters and payments</div><div class="who muted" id="who"></div><div style="margin-top:6px"><a class="btn" href="/admin/site">Lessons &amp; one-day camps &rarr;</a></div></div>
+  <div class="row"><div><h1 id="title">Camp admin</h1><div class="muted">Registrations, rosters and payments</div><div class="who muted" id="who"></div><div style="margin-top:6px"><a class="btn primary" href="/checkin">Check-in (phone)</a> <a class="btn" href="/admin/site">Lessons &amp; one-day camps &rarr;</a></div></div>
     <div class="sheetbox"><div id="sheetState" class="muted">Google Sheet: checking…</div>
       <div class="row" style="justify-content:flex-end;margin-top:6px"><button id="syncNow" class="btn primary" type="button">Sync to Google Sheet now</button>
       <a class="btn" id="exportAll" href="#">Download CSV</a></div></div></div>
@@ -155,23 +155,23 @@ function msgHtml(){ var m=state.msg; state.msg=null; if(!m) return ''; return '<
 function usersHtml(me){
   if(!state.users){ loadUsers(); return '<span class="muted">Loading…</span>'; }
   var u=state.users.users, log=state.users.log;
-  return '<h3>Logins</h3><p class="muted" style="margin:0 0 8px">Give each person their own login. <strong>Full access</strong> can mark payments and manage logins. <strong>View only</strong> can see rosters and health notes but change nothing. Turn a login off to lock someone out without deleting them.</p>'+
+  return '<h3>Logins</h3><p class="muted" style="margin:0 0 8px">Give each person their own login. <strong>Full access</strong> can mark payments and manage logins. <strong>View only</strong> can see rosters and health notes but change nothing. <strong>Check-in only</strong> is for camp staff: they can use the phone check-in page (<a href="/checkin">/checkin</a>) and nothing else. Turn a login off to lock someone out without deleting them.</p>'+
     msgHtml()+
     '<table><thead><tr><th>Name</th><th>Username</th><th>Access</th><th>Last signed in</th><th>Added</th><th></th></tr></thead><tbody>'+
     '<tr><td><strong>Owner (master password)</strong></td><td class="muted">any</td><td>Full</td><td class="muted">n/a</td><td class="muted">Set in Render</td><td class="muted">Keep this one private</td></tr>'+
     u.map(function(x){
       var self=x.id===me.id;
       return '<tr'+(x.active?'':' style="opacity:.55"')+'><td><strong>'+esc(x.name)+'</strong>'+(x.active?'':' <span class="pill cancelled">off</span>')+'</td><td>'+esc(x.username)+'</td>'+
-        '<td>'+(self?(x.role==='full'?'Full':'View only'):'<select data-role="'+x.id+'"><option value="full"'+(x.role==='full'?' selected':'')+'>Full</option><option value="view"'+(x.role==='view'?' selected':'')+'>View only</option></select>')+'</td>'+
+        '<td>'+(self?(x.role==='full'?'Full':'View only'):'<select data-role="'+x.id+'"><option value="full"'+(x.role==='full'?' selected':'')+'>Full</option><option value="view"'+(x.role==='view'?' selected':'')+'>View only</option><option value="checkin"'+(x.role==='checkin'?' selected':'')+'>Check-in only</option></select>')+'</td>'+
         '<td class="muted">'+when(x.last_login)+'</td><td class="muted">'+when(x.created_at)+(x.created_by?'<br>by '+esc(x.created_by):'')+'</td>'+
         '<td>'+(self?'<span class="muted">This is you</span>':'<div class="row" style="justify-content:flex-start"><button data-reset="'+x.id+'">Reset password</button><button data-active="'+x.id+'" data-on="'+(x.active?0:1)+'">'+(x.active?'Turn off':'Turn on')+'</button><button data-del="'+x.id+'" data-name="'+esc(x.name)+'">Remove</button></div>')+'</td></tr>';
     }).join('')+'</tbody></table>'+
     '<h3>Add a login</h3><form class="form" id="addUser"><label>Their name<input type="text" name="name" placeholder="Jordan Smith" required></label>'+
     '<label>Username<input type="text" name="username" placeholder="jordan" autocapitalize="off" required></label>'+
     '<label>Password (8+ characters)<input type="text" name="password" autocomplete="off" required></label>'+
-    '<label>Access<select name="role"><option value="full">Full access</option><option value="view">View only</option></select></label>'+
+    '<label>Access<select name="role"><option value="full">Full access</option><option value="view">View only</option><option value="checkin">Check-in only (staff)</option></select></label>'+
     '<button class="btn primary" type="submit">Add login</button></form>'+
-    '<p class="muted" style="font-size:13px">Send them the site address, their username and password. They can change the password after signing in.</p>'+
+    '<p class="muted" style="font-size:13px">Send them the site address, their username and password. Full and view-only logins can change their password after signing in. For check-in only staff, send them <strong>'+esc(location.origin)+'/checkin</strong> and reset their password here if they forget it.</p>'+
     '<h3>Recent activity</h3><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>'+
     (log.map(function(l){ return '<tr><td class="muted" style="white-space:nowrap">'+when(l.at)+'</td><td>'+esc(l.who)+'</td><td>'+esc(l.action)+'</td></tr>'; }).join('')||'<tr><td colspan="3" class="muted">Nothing yet. Payment changes and login changes will show here.</td></tr>')+'</tbody></table>';
 }
