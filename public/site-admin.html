@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lessons & camps admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4ec;--card:#fff;--ink:#1d2a22;--muted:#5d6b62;--line:#dcd8c9;--brand:#1f6b45;--brand-ink:#fff;--warn:#9a6700;--warn-soft:#fff4d6;--ok-soft:#e8f1ea;--bad:#b3261e;--bad-soft:#fbeae8;--bar:#e9e6da}
+@media (prefers-color-scheme: dark){:root{--bg:#121814;--card:#1b231e;--ink:#eef2ec;--muted:#a6b3aa;--line:#2f3a33;--brand:#5fbf8a;--brand-ink:#0d1a12;--warn:#f2cc60;--warn-soft:#3a3220;--ok-soft:#213027;--bad:#ff8a80;--bad-soft:#3a1f1d;--bar:#2a332d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:1150px;margin:0 auto;padding:24px 16px 64px}
+h1{font-family:Fraunces,Georgia,serif;margin:0 0 4px;font-size:30px}
+h2{font-family:Fraunces,Georgia,serif;font-size:20px;margin:22px 0 8px}
+.muted{color:var(--muted)}
+.row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.unpaid{background:var(--warn-soft);color:var(--warn)}.active,.paid,.open{background:var(--ok-soft);color:var(--brand)}
+.past_due,.failed{background:var(--bad-soft);color:var(--bad)}.stopped,.cancelled,.closed,.draft{background:var(--bar);color:var(--muted)}
+.med{color:var(--bad);font-size:13px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+button,a.btn,select{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;text-decoration:none}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.tabs{display:flex;gap:8px;margin:16px 0 12px;flex-wrap:wrap}
+.tabs button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.form .wide{grid-column:1/-1}
+input,textarea{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;width:100%}
+textarea{min-height:64px}
+.err{color:var(--bad);font-size:14px;margin:6px 0}
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.sched .day h3{margin:0 0 8px;font-family:Fraunces,Georgia,serif}
+.slot{border-left:5px solid var(--c);padding:4px 10px;margin-bottom:10px}
+.slot b{display:block}
+.slot ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+details summary{cursor:pointer;color:var(--brand)}
+.camp{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row"><div><h1>Lessons &amp; camps</h1><div class="muted" id="who"></div></div>
+    <div><a class="btn" href="/admin">Summer camp admin</a> <a class="btn" href="/home" target="_blank">View the site</a></div></div>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabs"><button data-t="players" class="on">Players</button><button data-t="schedule">Schedule</button><button data-t="payments">Payments</button><button data-t="camps">One-day camps</button></div>
+  <div id="view"></div>
+</div>
+<script>
+var D, TAB = 'players', FILTER = { group: '', status: 'current' }, EDIT = null;
+var el = function (id) { return document.getElementById(id); };
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+var money = function (n) { n = Number(n); return '$' + (n % 1 ? n.toFixed(2) : n.toFixed(0)); };
+var DAYS = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday' };
+var STATUS = { unpaid: 'Not paid yet', active: 'Active', past_due: 'Card failed', stopped: 'Stopped' };
+var when = function (iso) { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+var monthName = function (ym) { return new Date(ym + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); };
+var age = function (dob) { var b = new Date(dob + 'T12:00:00'), n = new Date(), a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a; };
+var full = function () { return D.me.role === 'full'; };
+var group = function (id) { return D.site.groups.find(function (g) { return g.id === id; }) || { name: id, color: '#888', days: [] }; };
+
+function load() {
+  return fetch('/api/admin/site').then(function (r) { return r.json(); }).then(function (d) {
+    D = d;
+    el('who').textContent = 'Signed in as ' + d.me.name + (d.me.role === 'view' ? ' (view only)' : '') + (d.stripe ? '' : ' · Stripe not connected yet: sign-ups are saved as "not paid yet"');
+    var cur = d.lessons.filter(function (l) { return l.status === 'active' || l.status === 'past_due'; });
+    var mrr = cur.reduce(function (s, l) { return s + l.monthly; }, 0);
+    var upcoming = d.camps.filter(function (c) { return c.date >= new Date().toISOString().slice(0, 10); });
+    el('stats').innerHTML = '<div class="stat"><b>' + cur.length + '</b>Active players</div><div class="stat"><b>' + money(mrr) + '</b>Billed each month</div>' +
+      '<div class="stat"><b>' + d.lessons.filter(function (l) { return l.status === 'past_due'; }).length + '</b>Card failed</div>' +
+      '<div class="stat"><b>' + d.lessons.filter(function (l) { return l.status === 'unpaid'; }).length + '</b>Not paid yet</div>' +
+      '<div class="stat"><b>' + upcoming.length + '</b>Upcoming one-day camps</div>';
+    render();
+  });
+}
+function render() {
+  [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === TAB); });
+  el('view').innerHTML = ({ players: players, schedule: schedule, payments: payments, camps: camps })[TAB]();
+}
+
+function shown() {
+  return D.lessons.filter(function (l) {
+    if (FILTER.group && l.group_id !== FILTER.group) return false;
+    if (FILTER.status === 'current') return l.status !== 'stopped';
+    return !FILTER.status || l.status === FILTER.status;
+  });
+}
+function players() {
+  var rows = shown().map(function (l) {
+    var d = l.data, g = group(l.group_id);
+    var acts = full() ? '<details><summary>Change</summary><div style="margin-top:8px;display:grid;gap:6px;min-width:220px">' +
+      '<select data-g="' + l.id + '">' + D.site.groups.map(function (x) { return '<option value="' + x.id + '"' + (x.id === l.group_id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
+      '<input data-days="' + l.id + '" value="' + esc(d.days.join(', ')) + '" title="Days, e.g. Mon, Wed">' +
+      '<input data-amt="' + l.id + '" type="number" step="1" placeholder="Monthly $ (blank = price list)">' +
+      '<button data-act="change" data-id="' + l.id + '">Save group, days and price</button>' +
+      (l.subscription_id && l.status !== 'stopped' ? (l.stop_at ? '<button data-act="resume" data-id="' + l.id + '">Keep billing (undo stop)</button>' :
+        '<button data-act="stop-end" data-id="' + l.id + '">Stop after the paid month</button>') + '<button data-act="stop-now" data-id="' + l.id + '">Stop billing now</button>' : '') +
+      (!l.subscription_id ? '<select data-st="' + l.id + '">' + ['unpaid', 'active', 'stopped'].map(function (s) { return '<option value="' + s + '"' + (s === l.status ? ' selected' : '') + '>' + STATUS[s] + '</option>'; }).join('') + '</select>' : '') +
+      '<textarea data-notes="' + l.id + '" placeholder="Private notes">' + esc(l.notes || '') + '</textarea><button data-act="notes" data-id="' + l.id + '">Save notes</button>' +
+      '<div class="err" id="err' + l.id + '"></div></div></details>' : '';
+    return '<tr><td><b>' + esc(d.player.name) + '</b><div class="muted">Age ' + age(d.player.dob) + ' · #' + l.id + '</div>' + (d.player.medical ? '<div class="med">' + esc(d.player.medical) + '</div>' : '') + '</td>' +
+      '<td><span class="dot" style="background:' + esc(g.color) + '"></span>' + esc(g.name) + '<div class="muted">' + esc(d.days.map(function (x) { return DAYS[x]; }).join(', ')) + '</div></td>' +
+      '<td>' + money(l.monthly) + '<div class="muted">' + (d.hoa ? 'HOA' : 'Non-HOA') + '</div></td>' +
+      '<td><span class="pill ' + l.status + '">' + STATUS[l.status] + '</span>' + (l.stop_at ? '<div class="muted">Stops ' + esc(l.stop_at) + '</div>' : '') + '<div class="muted">From ' + esc(monthName(l.first_month)) + '</div></td>' +
+      '<td>' + esc(d.parent.name) + '<div class="muted"><a href="tel:' + esc(d.parent.phone) + '">' + esc(d.parent.phone) + '</a><br><a href="mailto:' + esc(d.parent.email) + '">' + esc(d.parent.email) + '</a></div>' +
+        '<div class="muted">Emergency: ' + esc(d.emergency.name) + ' ' + esc(d.emergency.phone) + '</div>' + (d.notes ? '<div>Note: ' + esc(d.notes) + '</div>' : '') + '</td>' +
+      '<td>' + (d.photoRelease ? 'Photos OK' : '<b>No photos</b>') + '<div><a href="/admin/lesson-waiver/' + l.id + '" target="_blank">Waiver</a></div></td><td>' + acts + '</td></tr>';
+  }).join('');
+  return '<div class="row" style="margin-bottom:10px"><div><select id="fGroup"><option value="">All groups</option>' + D.site.groups.map(function (g) { return '<option value="' + g.id + '"' + (FILTER.group === g.id ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select> ' +
+    '<select id="fStatus">' + [['current', 'Current (not stopped)'], ['', 'Everyone'], ['active', 'Active'], ['past_due', 'Card failed'], ['unpaid', 'Not paid yet'], ['stopped', 'Stopped']].map(function (s) { return '<option value="' + s[0] + '"' + (FILTER.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></div>' +
+    '<div class="muted">' + shown().length + ' players</div></div>' +
+    '<div class="card"><table><tr><th>Player</th><th>Group</th><th>Monthly</th><th>Status</th><th>Parent</th><th>Waiver</th><th></th></tr>' + (rows || '<tr><td colspan="7" class="muted">No sign-ups yet.</td></tr>') + '</table></div>';
+}
+
+function schedule() {
+  var live = D.lessons.filter(function (l) { return l.status === 'active' || l.status === 'past_due' || l.status === 'unpaid'; });
+  var days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].filter(function (d) { return D.site.groups.some(function (g) { return g.days.indexOf(d) >= 0; }); });
+  return '<p class="muted">Who comes when. Includes players not paid yet (marked *).</p><div class="sched">' + days.map(function (day) {
+    return '<div class="card day"><h3>' + DAYS[day] + '</h3>' + D.site.groups.filter(function (g) { return g.days.indexOf(day) >= 0; }).map(function (g) {
+      var kids = live.filter(function (l) { return l.group_id === g.id && l.data.days.indexOf(day) >= 0; });
+      return '<div class="slot" style="--c:' + esc(g.color) + '"><b>' + esc(g.time) + ' · ' + esc(g.name) + ' (' + kids.length + ')</b>' +
+        (kids.length ? '<ul>' + kids.map(function (l) { return '<li>' + esc(l.data.player.name) + (l.status === 'unpaid' ? ' *' : '') + (l.data.player.medical ? ' <span class="med">⚕</span>' : '') + '</li>'; }).join('') + '</ul>' : '<div class="muted">Nobody yet</div>') + '</div>';
+    }).join('') + '</div>';
+  }).join('') + '</div>';
+}
+
+function payments() {
+  var all = [];
+  D.lessons.forEach(function (l) { l.payments.forEach(function (p) { all.push({ p: p, l: l }); }); });
+  all.sort(function (a, b) { return a.p.at < b.p.at ? 1 : -1; });
+  var dc = [];
+  D.camps.forEach(function (c) { c.regs.forEach(function (r) { if (r.status === 'paid') dc.push({ c: c, r: r }); }); });
+  return '<p class="muted">Card payments recorded from Stripe. Stripe\'s own dashboard has the full detail and payouts.</p>' +
+    '<div class="card"><h2 style="margin-top:0">Monthly lessons</h2><table><tr><th>Date</th><th>Player</th><th>For</th><th>Amount</th><th>Result</th></tr>' +
+    (all.map(function (x) { return '<tr><td>' + when(x.p.at) + '</td><td>' + esc(x.l.data.player.name) + '<div class="muted">' + esc(x.l.data.parent.name) + '</div></td><td>' + esc(x.p.note || '') + '</td><td>' + money(x.p.amount) + '</td><td><span class="pill ' + x.p.status + '">' + (x.p.status === 'paid' ? 'Paid' : 'Card failed') + '</span></td></tr>'; }).join('') || '<tr><td colspan="5" class="muted">No payments yet.</td></tr>') + '</table></div>' +
+    '<div class="card"><h2 style="margin-top:0">One-day camps</h2><table><tr><th>Registered</th><th>Camp</th><th>Family</th><th>Amount</th></tr>' +
+    (dc.map(function (x) { return '<tr><td>' + when(x.r.created_at) + '</td><td>' + esc(x.c.name) + '</td><td>' + esc(x.r.data.parent.name) + '</td><td>' + money(x.r.total) + '</td></tr>'; }).join('') || '<tr><td colspan="4" class="muted">No paid camp registrations yet.</td></tr>') + '</table></div>';
+}
+
+function campForm(c) {
+  c = c || { name: '', date: '', time: '9am-1pm', ages: 'Ages 4-14', minAge: 4, maxAge: 14, level: 'Beginner-intermediate', location: D.site.location, description: '', bring: ['Snack', 'Lunch', 'Water', 'Athletic clothes/shoes'], activities: ['Tennis', 'Athletic skills', 'Playground time', 'Tennis games', 'Non-tennis games', 'Popsicle party'], prices: { hoa: [65, 110, 160], nonHoa: [75, 125, 175] }, capacity: '', status: 'draft' };
+  var f = function (k, label, v, type) { return '<label>' + label + '<input name="' + k + '" type="' + (type || 'text') + '" value="' + esc(v == null ? '' : v) + '"></label>'; };
+  return '<form id="campForm" class="card"><h2 style="margin-top:0">' + (c.id ? 'Edit ' + esc(c.name) : 'New one-day camp') + '</h2><div class="form">' +
+    f('name', 'Name (e.g. Presidents\' Day Tennis Camp)', c.name) + f('date', 'Date', c.date, 'date') + f('time', 'Time', c.time) + f('ages', 'Ages (shown to families)', c.ages) +
+    f('minAge', 'Youngest age allowed', c.minAge, 'number') + f('maxAge', 'Oldest age allowed', c.maxAge, 'number') + f('level', 'Level', c.level) + f('capacity', 'Most children (blank = no limit)', c.capacity, 'number') +
+    f('hoa', 'HOA prices for 1, 2, 3 children', c.prices.hoa.join(', ')) + f('nonHoa', 'Non-HOA prices for 1, 2, 3 children', c.prices.nonHoa.join(', ')) +
+    '<label>Status<select name="status">' + [['draft', 'Draft (hidden)'], ['open', 'Open for registration'], ['closed', 'Closed (shown, no sign-ups)']].map(function (s) { return '<option value="' + s[0] + '"' + (c.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label>' +
+    f('location', 'Location', c.location) +
+    '<label class="wide">Description (optional)<textarea name="description">' + esc(c.description) + '</textarea></label>' +
+    '<label>Activities (one per line)<textarea name="activities">' + esc(c.activities.join('\n')) + '</textarea></label>' +
+    '<label>What to bring (one per line)<textarea name="bring">' + esc(c.bring.join('\n')) + '</textarea></label>' +
+    '<label>Flyer picture (optional, JPG or PNG)<input name="flyer" type="file" accept="image/png,image/jpeg,image/webp">' + (c.hasFlyer ? '<span><input type="checkbox" name="noFlyer" style="width:auto"> Remove current flyer</span>' : '') + '</label>' +
+    '</div><div class="err" id="campErr"></div><button class="primary" type="submit">Save camp</button> <button type="button" id="campCancel">Cancel</button></form>';
+}
+function camps() {
+  var list = D.camps.map(function (c) {
+    var regs = c.regs.map(function (r) {
+      var d = r.data;
+      return '<tr><td>#' + r.id + '<div class="muted">' + when(r.created_at) + '</div></td><td>' + d.kids.map(function (k) { return esc(k.name) + ' (' + esc(k.age) + ')' + (k.medical ? ' <span class="med">' + esc(k.medical) + '</span>' : ''); }).join('<br>') + '</td>' +
+        '<td>' + esc(d.parent.name) + '<div class="muted">' + esc(d.parent.phone) + '<br>' + esc(d.parent.email) + '</div><div class="muted">Emergency: ' + esc(d.emergency.name) + ' ' + esc(d.emergency.phone) + '</div></td>' +
+        '<td>' + money(r.total) + '<div class="muted">' + (d.hoa ? 'HOA' : 'Non-HOA') + '</div></td><td>' + (d.photoRelease ? 'Photos OK' : '<b>No photos</b>') + '<div><a href="/admin/daycamp-waiver/' + r.id + '" target="_blank">Waiver</a></div></td>' +
+        '<td>' + (full() ? '<select data-reg="' + r.id + '">' + ['unpaid', 'paid', 'cancelled'].map(function (s) { return '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' : '<span class="pill ' + r.status + '">' + r.status + '</span>') + '</td></tr>';
+    }).join('');
+    return '<div class="camp"><div class="row"><div><b style="font-size:17px">' + esc(c.name) + '</b> <span class="pill ' + c.status + '">' + c.status + '</span><div class="muted">' + esc(c.date) + ' · ' + esc(c.time) + ' · ' + c.kidsRegistered + ' children' + (c.capacity ? ' of ' + c.capacity : '') +
+      (c.status !== 'draft' ? ' · <a href="/camps/' + esc(c.slug) + '" target="_blank">Family page</a>' : '') + '</div></div>' + (full() ? '<button data-edit="' + c.id + '">Edit</button>' : '') + '</div>' +
+      (c.regs.length ? '<details style="margin-top:8px"' + (c.date >= new Date().toISOString().slice(0, 10) ? ' open' : '') + '><summary>' + c.regs.length + ' registration' + (c.regs.length > 1 ? 's' : '') + '</summary><div style="overflow-x:auto"><table><tr><th>#</th><th>Children</th><th>Parent</th><th>Total</th><th>Waiver</th><th>Status</th></tr>' + regs + '</table></div></details>' : '') + '</div>';
+  }).join('');
+  return (EDIT !== null ? campForm(EDIT === 'new' ? null : D.camps.find(function (c) { return c.id === EDIT; })) : (full() ? '<p><button class="primary" data-edit="new">+ New one-day camp</button></p>' : '')) +
+    '<div class="card">' + (list || '<p class="muted">No one-day camps yet. Add one, set it to Open, and it shows on the home page.</p>') + '</div>';
+}
+
+function act(url, body, errId) {
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.errors || ['Something went wrong']).join(' ')); return j; }); })
+    .then(load).catch(function (e) { if (errId && el(errId)) el(errId).textContent = e.message; else alert(e.message); });
+}
+function readFile(input) {
+  return new Promise(function (res, rej) {
+    var f = input.files && input.files[0]; if (!f) return res(undefined);
+    if (f.size > 2 * 1024 * 1024) return rej(new Error('The flyer must be under 2 MB.'));
+    var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(f);
+  });
+}
+
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (t.dataset.t) { TAB = t.dataset.t; EDIT = null; render(); }
+  if (t.dataset.edit) { EDIT = t.dataset.edit === 'new' ? 'new' : Number(t.dataset.edit); render(); scrollTo(0, el('view').offsetTop); }
+  if (t.id === 'campCancel') { EDIT = null; render(); }
+  if (t.dataset.act) {
+    var id = t.dataset.id, body = { action: t.dataset.act };
+    if (t.dataset.act === 'notes') body = { notes: document.querySelector('[data-notes="' + id + '"]').value };
+    if (t.dataset.act === 'change') {
+      body.groupId = document.querySelector('[data-g="' + id + '"]').value;
+      body.days = document.querySelector('[data-days="' + id + '"]').value.split(/[^A-Za-z]+/).filter(Boolean).map(function (x) { return x.slice(0, 1).toUpperCase() + x.slice(1, 3).toLowerCase(); });
+      body.monthly = document.querySelector('[data-amt="' + id + '"]').value;
+    }
+    if (t.dataset.act === 'stop-now' && !confirm('Stop billing this player now? Stripe will not charge them again.')) return;
+    act('/api/admin/site/lessons/' + id, body, 'err' + id);
+  }
+});
+document.addEventListener('change', function (e) {
+  var t = e.target;
+  if (t.id === 'fGroup') { FILTER.group = t.value; render(); }
+  if (t.id === 'fStatus') { FILTER.status = t.value; render(); }
+  if (t.dataset.st) act('/api/admin/site/lessons/' + t.dataset.st, { status: t.value });
+  if (t.dataset.reg) act('/api/admin/site/camp-regs/' + t.dataset.reg, { status: t.value });
+});
+document.addEventListener('submit', function (e) {
+  if (e.target.id !== 'campForm') return;
+  e.preventDefault();
+  var f = e.target, v = function (n) { return f.elements[n].value; };
+  readFile(f.elements.flyer).then(function (flyer) {
+    var body = { id: EDIT === 'new' ? null : EDIT, name: v('name'), date: v('date'), time: v('time'), ages: v('ages'), minAge: v('minAge'), maxAge: v('maxAge'), level: v('level'),
+      capacity: v('capacity'), status: v('status'), location: v('location'), description: v('description'), activities: v('activities'), bring: v('bring'),
+      prices: { hoa: v('hoa'), nonHoa: v('nonHoa') } };
+    if (flyer) body.flyer = flyer; else if (f.elements.noFlyer && f.elements.noFlyer.checked) body.flyer = '';
+    return fetch('/api/admin/site/camps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.errors || []).join(' ')); }); })
+      .then(function () { EDIT = null; return load(); });
+  }).catch(function (err) { el('campErr').textContent = err.message; });
+});
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casey's Aces Tennis Programs</title>
+<meta name="description" content="Month-to-month tennis classes and camps for kids ages 4-14 with Coach Casey McAfee at Jefferson Township Swim & Tennis Club, Marietta GA.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main id="app">
+  <section class="card" id="lessons">
+    <h2>Programs &amp; pricing</h2>
+    <p class="sub" id="lessonsSub"></p>
+    <div class="groups" id="groups"></div>
+    <p style="margin:16px 0 0"><a class="btn green" href="/lessons/signup">Sign up a player</a></p>
+  </section>
+
+  <section class="card" id="camps" hidden>
+    <h2>One-day camps</h2>
+    <p class="sub">Tennis, games and fun on school holidays.</p>
+    <div class="camps" id="campList"></div>
+  </section>
+
+  <section class="card" id="summer" hidden></section>
+
+  <section class="card">
+    <div class="two">
+      <div>
+        <h2>Good to know</h2>
+        <ul class="good" id="good"></ul>
+      </div>
+      <div>
+        <h2>Where</h2>
+        <p id="where" style="margin:0"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="about"></section>
+</main>
+<script src="/site.js"></script>
+<script>
+(function () {
+  var S = window.SITE, el = S.el, esc = S.esc, money = S.money;
+  S.getJSON('/api/site').then(function (site) {
+    var minPrice = Math.min.apply(null, site.groups.map(function (g) { return g.price['1'].hoa; }));
+    S.header(site, {
+      title: site.shortName, small: 'Tennis Programs', lead: site.heroText,
+      facts: ['Ages 4–14', 'From <b>' + money(minPrice) + '</b>/month', 'Marietta, GA'],
+      cta: ['<a class="btn ball" href="/lessons/signup">Sign up a player</a>', '<a class="btn ghost" href="#lessons">Programs &amp; pricing</a>']
+    });
+    S.footer(site);
+    el('lessonsSub').textContent = 'Monthly prices. ' + site.hoaName + ' members get the lower price.';
+    el('groups').innerHTML = site.groups.map(function (g) {
+      var p1 = g.price['1'], p2 = g.price['2'];
+      return '<div class="group" style="--c:' + esc(g.color) + '"><h3>' + esc(g.name) + '</h3><div class="ages">' + esc(g.ages) + '</div>' +
+        '<div class="when">' + esc(S.dayList(g.days)) + ', ' + esc(g.time) + '</div><p class="focus">' + esc(g.focus) + '</p>' +
+        '<div class="price"><b>' + money(p1.hoa) + '</b> HOA · ' + money(p1.nonHoa) + ' non-HOA' + (p2 ? ' <span class="sub">(1 day/week)</span>' : '') + '</div>' +
+        (p2 ? '<div class="price"><b>' + money(p2.hoa) + '</b> HOA · ' + money(p2.nonHoa) + ' non-HOA <span class="sub">(2 days/week)</span></div>' : '') +
+        '</div>';
+    }).join('');
+    el('good').innerHTML = site.goodToKnow.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
+    el('where').innerHTML = '<strong>' + esc(site.locationName) + '</strong><br><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(site.location) + '" target="_blank" rel="noopener">' + esc(site.location) + '</a>' +
+      '<br><br>Questions? Call or text <a href="tel:' + site.contactPhone.replace(/\D/g, '') + '">' + esc(site.contactPhone) + '</a><br>or email <a href="mailto:' + esc(site.contactEmail) + '">' + esc(site.contactEmail) + '</a>';
+
+    if (site.camps.length) {
+      el('camps').hidden = false;
+      el('campList').innerHTML = site.camps.map(function (c) {
+        var closed = c.status !== 'open' || c.spotsLeft === 0;
+        return '<div class="campcard"><div class="date">' + esc(S.longDate(c.date)) + '</div><h3 style="margin-top:6px">' + esc(c.name) + '</h3>' +
+          '<div class="sub" style="margin:0 0 10px">' + esc([c.time, c.ages, c.level].filter(Boolean).join(' · ')) + '</div>' +
+          (closed ? '<strong>' + (c.spotsLeft === 0 ? 'Full' : 'Registration closed') + '</strong>' : '<a class="btn green" href="/camps/' + esc(c.slug) + '">Register</a>' + (c.spotsLeft != null && c.spotsLeft <= 10 ? ' <span class="sub">Only ' + c.spotsLeft + ' spots left</span>' : '')) + '</div>';
+      }).join('');
+    }
+    if (site.summerCamp && site.summerCamp.show) {
+      el('summer').hidden = false;
+      el('summer').innerHTML = '<div class="two"><div><h2>' + esc(site.summerCamp.title) + '</h2><p style="margin:0">' + esc(site.summerCamp.text) + '</p></div>' +
+        '<div style="align-self:center"><a class="btn green" href="' + esc(site.summerCamp.link) + '">See summer camp</a></div></div>';
+    }
+    el('about').innerHTML = '<h2>About Coach Casey</h2><p class="sub" style="margin-bottom:4px"><strong style="color:var(--ink)">' + esc(site.bioName) + '</strong> · ' + esc(site.bioTitle) + '</p>' +
+      '<p>' + esc(site.bio[0]) + '</p><details><summary style="cursor:pointer;color:var(--brand);font-weight:600">Read full bio</summary>' +
+      site.bio.slice(1).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
+      '<blockquote>“' + esc(site.bioQuote) + '”<footer>' + esc(site.bioQuoteSource) + ' · <a href="' + esc(site.bioQuoteLink) + '" target="_blank" rel="noopener">Special Pops Tennis</a></footer></blockquote></details>';
+    if (location.hash) { var t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "_note": "Content for the main caseysaces.com pages (home, lessons, one-day camps). Group prices are per month. One-day camps are added and edited on the admin page, not here.",
+  "businessName": "Casey's Aces Tennis Programs",
+  "shortName": "Casey's Aces",
+  "legalName": "Casey's Aces, LLC",
+  "contactName": "Casey McAfee",
+  "contactPhone": "601-278-7251",
+  "contactEmail": "Caseyrmcafee@gmail.com",
+  "locationName": "Jefferson Township Swim & Tennis Club",
+  "location": "4151 Jefferson Township Pkwy, Marietta, GA 30066",
+  "timeZone": "America/New_York",
+  "hoaName": "Jefferson Twp HOA",
+  "heroText": "Month-to-month tennis classes for ages 4-14 at Jefferson Township Swim & Tennis Club. Pick a group, sign up in a few minutes and pay by card.",
+  "goodToKnow": [
+    "Classes run month-to-month during the school year, starting August 31st.",
+    "Your first month is paid when you sign up. After that your card is charged automatically on the 5th of each month.",
+    "A 30-day notice is required to leave the program."
+  ],
+  "chargeDay": 5,
+  "groups": [
+    { "id": "tinytots", "name": "Tiny Tots Group", "ages": "Ages 4-5", "days": ["Wed", "Fri"], "time": "3:00-3:30", "focus": "Hand-eye coordination, athletic skills, and fun", "color": "#6b3fa0", "maxDaysPerWeek": 1,
+      "price": { "1": { "hoa": 60, "nonHoa": 65 } } },
+    { "id": "red", "name": "Red Group", "ages": "Ages 5-7", "days": ["Mon", "Tue", "Wed", "Fri"], "time": "3:30-4:30", "focus": "Tennis fundamentals, agility, fun learning environment", "color": "#c62828", "maxDaysPerWeek": 1,
+      "price": { "1": { "hoa": 100, "nonHoa": 110 } } },
+    { "id": "orange", "name": "Orange Group", "ages": "Ages 7-10", "days": ["Mon", "Tue", "Wed", "Fri"], "time": "4:30-5:30", "focus": "Basics of tennis, teamwork, and athletic skills", "color": "#e07b00", "maxDaysPerWeek": 2,
+      "price": { "1": { "hoa": 100, "nonHoa": 110 }, "2": { "hoa": 190, "nonHoa": 210 } } },
+    { "id": "green", "name": "Green Group", "ages": "Ages 9-12", "days": ["Mon", "Tue", "Wed", "Fri"], "time": "5:30-6:30", "focus": "Learning to rally and play matches", "color": "#2e7d32", "maxDaysPerWeek": 2,
+      "price": { "1": { "hoa": 100, "nonHoa": 110 }, "2": { "hoa": 190, "nonHoa": 210 } } },
+    { "id": "yellow", "name": "Yellow Group", "ages": "Ages 10-14", "days": ["Mon", "Tue", "Wed", "Fri"], "time": "5:30-6:30", "focus": "Mandatory to be playing matches and/or tournaments (2 days a week: a group lesson plus a group or private lesson)", "color": "#c9a400", "maxDaysPerWeek": 2,
+      "price": { "1": { "hoa": 100, "nonHoa": 110 }, "2": { "hoa": 190, "nonHoa": 210 } } }
+  ],
+  "bioName": "Casey Ragsdale McAfee",
+  "bioTitle": "Founder & head coach, Casey's Aces",
+  "bio": [
+    "Casey runs Casey's Aces at Jefferson Township Swim & Tennis Club, coaching players from their very first swing at age four through competitive juniors at fourteen. Tennis runs in the family — her dad, her brother and her uncle are all tennis pros.",
+    "She grew up as one of the top junior players in Mississippi and went on to play at Birmingham-Southern, where she was a three-time team MVP, served as team captain and earned Big South All-Conference honors. She also made the Big South Academic Honor Roll and, in 2007, was named Birmingham-Southern's Johnny Johnson Most Inspirational Senior Student-Athlete across all sports.",
+    "Casey has been teaching tennis for nearly two decades, and it shows in the range of players she works with — total beginners picking up a racquet for the first time, advanced juniors sharpening a tournament game, adults coming back to the sport, and full teams looking to move up a level. Along the way she has volunteered with the Serve and Connect program and spent time coaching adaptive and Special Olympics tennis in Georgia. It is work that shapes how she runs every group here: meet the player where they are, build fundamentals that hold up, and make the court somewhere players actually want to be.",
+    "When she's not on the court, Casey loves spending time with her husband, Eric, and their children — JT, Maddie Grace and Mary Claire. The family loves to travel together, and you will usually find them at the beach or on their farm in Tennessee."
+  ],
+  "bioQuote": "To see how far he has come on and off the court is truly incredible. I'm so thankful for him and the impact he has had on my life. He has taught me more than I've ever taught him.",
+  "bioQuoteSource": "Casey, on the years she spent coaching Special Pops athlete Ryan nearly every Sunday",
+  "bioQuoteLink": "https://www.specialpopstennis.org/april-2022-spt-athlete-ryan/",
+  "summerCamp": { "show": true, "title": "Summer Tennis Camp 2027", "text": "Week-long summer camps for ages 4-16 at two locations. Register for as many weeks as you like.", "link": "/summercamp" },
+  "photoReleaseText": "PHOTO / VIDEO RELEASE\nI understand that Casey's Aces Tennis Program may take photographs and/or videos of participants during practices, lessons, and events. I understand these images or videos may be used for promotional and marketing purposes, including but not limited to the program website, social media accounts, flyers, and other printed or digital materials.",
+  "waiverText": "CASEY'S ACES TENNIS PROGRAM\nPROGRAM PARTICIPATION WAIVER, RELEASE OF LIABILITY & MEDICAL AUTHORIZATION\n\nASSUMPTION OF RISK & RELEASE OF LIABILITY\nI understand that participation in Casey's Aces Tennis Program/s and related tennis activities involves inherent risks, including but not limited to falls, collisions, physical exertion, heat-related illness, dehydration, and injuries caused by tennis balls, racquets, equipment, playing surfaces, or other participants. On behalf of myself and my child, I voluntarily assume these risks and release, waive, and hold harmless Casey's Aces, LLC, its owners, coaches, staff, volunteers, agents, and affiliated facilities from claims, demands, injuries, damages, or losses arising from participation in the Program/s, except as prohibited by law.\n\nMEDICAL AUTHORIZATION\nI certify that my child is physically able to participate in the Program/s. In the event of an emergency, I authorize Casey's Aces Tennis Program staff to secure emergency medical treatment for my child if I cannot be reached. I understand that I am responsible for any resulting medical expenses.\n\nPARTICIPANT EXPECTATIONS\nParticipants are expected to follow instructions, demonstrate good sportsmanship, respect coaches and other participants, and use facilities and equipment safely. Serious or repeated misconduct may result in removal from the Program/s without refund.\n\nI certify that I have read and understand this waiver and voluntarily agree to its terms. This authorization and waiver applies to the Casey's Aces Tennis Program/s identified above.",
+  "esignText": "By signing and clicking the button below, you are signing this Waiver and Release electronically. You agree that your electronic signature is the legal equivalent of your handwritten signature and that you are legally bound by the terms above, to the same extent as if you had signed a paper copy.",
+  "lessonPolicy": "Lessons are month-to-month. The first month is charged today. After that, your card is charged automatically on the 5th of each month until you leave the program. Please give 30 days' notice to leave.",
+  "dayCampPolicy": "Payment is due at registration."
+}

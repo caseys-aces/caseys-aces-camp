@@ -170,11 +170,11 @@ function validate(body) {
 }
 
 // ---------- Stripe (optional) ----------
-async function stripe(pathname, params) {
-  const res = await fetch('https://api.stripe.com/v1/' + pathname, {
-    method: 'POST',
+async function stripe(pathname, params, method = 'POST') {
+  const res = await fetch((process.env.STRIPE_API_BASE || 'https://api.stripe.com/v1/') + pathname, {
+    method,
     headers: { Authorization: 'Bearer ' + STRIPE_KEY, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(params).toString()
+    body: method === 'GET' ? undefined : new URLSearchParams(params || {}).toString()
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.error ? json.error.message : 'Stripe error');
@@ -198,7 +198,7 @@ function send(res, code, body, type = 'application/json') {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
-    req.on('data', c => { raw += c; if (raw.length > 800000) { reject(new Error('too big')); req.destroy(); } });
+    req.on('data', c => { raw += c; if (raw.length > 4000000) { reject(new Error('too big')); req.destroy(); } });
     req.on('end', () => resolve(raw));
   });
 }
@@ -326,6 +326,7 @@ async function syncSheet() {
     name: `${w.fullLabel} (${w.start.slice(5).replace('-', '/')})`,
     rows: [ROSTER_HEAD].concat(all.slice(1).filter(row => row[2] === w.fullLabel && row[1] !== 'cancelled'))
   }));
+  try { weeks.push(...site.sheetTabs()); } catch (e) { console.error('Lesson/day camp tabs:', e.message); }
   try {
     const res = await fetch(GOOGLE_SHEET_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain' }, redirect: 'follow',
@@ -341,7 +342,15 @@ async function syncSheet() {
   return sheetStatus;
 }
 
-const STATIC = { '/': 'index.html', '/admin': 'admin.html', '/pricing.js': 'pricing.js', '/waiver.js': 'waiver.js', '/thanks': 'index.html' };
+// SITE_HOME=main makes the caseysaces.com home page the front page (summer camp moves to /summercamp).
+// Until then the front page stays the summer camp and the new home page is at /home.
+const MAIN_HOME = process.env.SITE_HOME === 'main';
+const STATIC = { '/': MAIN_HOME ? 'home.html' : 'index.html', '/summercamp': 'index.html', '/admin': 'admin.html', '/pricing.js': 'pricing.js', '/waiver.js': 'waiver.js', '/thanks': 'index.html' };
+
+const site = require('./site-server.js')({
+  db, send, readBody, adminUser, needAdmin, logAction, stripe, stripeEnabled: !!STRIPE_KEY,
+  publicUrl: PUBLIC_URL, syncSheetSoon: () => syncSheetSoon(), contactEmail: config.contactEmail
+});
 
 // ---------- routes ----------
 const server = http.createServer(async (req, res) => {
@@ -355,6 +364,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && url.pathname === '/api/config') return send(res, 200, publicConfig());
+    if (await site.handle(req, res, url)) return;
 
     // signed waivers: families open theirs with the private link; admins open anyone's
     const wv = req.method === 'GET' && url.pathname.match(/^\/(admin\/)?waiver\/(\d+)(?:\/([0-9a-f]{32}))?$/);
@@ -408,6 +418,7 @@ const server = http.createServer(async (req, res) => {
       const raw = await readBody(req);
       if (!verifyStripeSignature(raw, req.headers['stripe-signature'])) return send(res, 400, { error: 'bad signature' });
       const evt = JSON.parse(raw);
+      if (await site.stripeEvent(evt)) return send(res, 200, { received: true });
       if (evt.type === 'checkout.session.completed') {
         const s = evt.data.object;
         db.prepare("UPDATE registrations SET status = 'paid' WHERE id = ? AND payment_ref = ?").run(Number(s.client_reference_id), s.id);
