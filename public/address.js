@@ -1,6 +1,6 @@
 // Address finder for the home address box, using Google Places (New).
 // Turned on only when the server has GOOGLE_MAPS_BROWSER_KEY set; otherwise
-// the box stays a plain text field. Results are limited to US addresses.
+// the box stays a plain text field. Results are limited to US addresses, with the Roswell/Marietta/Woodstock area first.
 (function () {
   function setup(input, key) {
     if (!input || !key) return;
@@ -11,6 +11,9 @@
     s.async = true;
     document.head.appendChild(s);
   }
+
+  // Show addresses near Roswell, Marietta and Woodstock, GA first (one circle covering all three).
+  var NEAR = { center: { lat: 34.026, lng: -84.477 }, radius: 40000 };
 
   function attach(input) {
     var places = google.maps.places, token = null, timer = null, items = [], active = -1;
@@ -54,7 +57,7 @@
       timer = setTimeout(function () {
         if (!token) token = new places.AutocompleteSessionToken();
         places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
-          input: q, sessionToken: token, includedRegionCodes: ['us'], includedPrimaryTypes: ['street_address', 'premise', 'subpremise']
+          input: q, sessionToken: token, includedRegionCodes: ['us'], locationBias: NEAR, includedPrimaryTypes: ['street_address', 'premise', 'subpremise']
         }).then(function (r) {
           if (input.value.trim() !== q) return;
           items = (r.suggestions || []).filter(function (s) { return s.placePrediction; }).slice(0, 5);
