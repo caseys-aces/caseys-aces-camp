@@ -9,6 +9,7 @@
 //   STRIPE_WEBHOOK_SECRET optional. Lets Stripe tell us a payment went through.
 //   GOOGLE_SHEET_URL     optional. The Apps Script web app link from Casey's Google Sheet (google/SETUP.md).
 //   GOOGLE_SHEET_SECRET  optional. The shared password typed into that script.
+//   GOOGLE_MAPS_BROWSER_KEY optional. Google Maps browser key (Places API New) for the address finder.
 //   PUBLIC_URL           the site's address, e.g. https://camp.example.com (needed for Stripe)
 
 const http = require('node:http');
@@ -83,6 +84,7 @@ function publicConfig() {
   return {
     ...config,
     paymentMode: STRIPE_KEY ? 'stripe' : 'offline',
+    mapsKey: process.env.GOOGLE_MAPS_BROWSER_KEY || '',
     version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7),
     weeks: config.weeks.map(w => ({ ...w, spotsLeft: Math.max(0, w.capacity - (taken[w.id] || 0)) }))
   };
@@ -341,7 +343,7 @@ async function syncSheet() {
   return sheetStatus;
 }
 
-const STATIC = { '/': 'index.html', '/admin': 'admin.html', '/pricing.js': 'pricing.js', '/waiver.js': 'waiver.js', '/thanks': 'index.html' };
+const STATIC = { '/': 'index.html', '/admin': 'admin.html', '/pricing.js': 'pricing.js', '/waiver.js': 'waiver.js', '/address.js': 'address.js', '/thanks': 'index.html' };
 
 // ---------- routes ----------
 const server = http.createServer(async (req, res) => {

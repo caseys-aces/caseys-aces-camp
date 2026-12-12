@@ -81,6 +81,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-o
 .week .top:focus-within{outline:2px solid var(--brand);outline-offset:2px;border-radius:10px}
 .wk-label{font-size:12px;font-weight:600;color:var(--muted)}
 .wk-dates{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:clamp(19px,5.2vw,26px);line-height:1;margin:2px 0 6px;white-space:nowrap;padding-right:22px}
+.addr-list{position:absolute;left:0;right:0;top:100%;z-index:20;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid #d9d4c7;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.addr-list li{padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px}
+.addr-list li:hover,.addr-list li.on{background:#e8f2ec}
 .sib-note{margin:2px 0 8px;font-size:14px;font-weight:700;color:#1f6b45}
 .wk-note{display:block;font-size:12px;font-weight:700;color:#b45309;margin:-2px 0 6px}
 .tick{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
@@ -268,6 +271,7 @@ button.link{border:none;background:none;color:var(--danger);padding:4px}
 <p class="foot" id="foot"></p>
 
 <script src="pricing.js"></script>
+<script src="address.js"></script>
 <script>
 // ---- data layer: talks to the real server, or to a browser-only demo store ----
 var DEMO = window.CAMP_DEMO_CONFIG ? true : false;
@@ -481,6 +485,7 @@ var sigRO=new ResizeObserver(function(){ if(!sigDrawn) sigSize(); }); sigRO.obse
 
 api.config().then(function(cfg){
   CFG=cfg;
+  if(cfg.mapsKey) setupAddressFinder(el('pAddress'), cfg.mapsKey);
   document.title = cfg.campName + ' ' + cfg.year;
   el('campYear').textContent = cfg.year;
   var minP=Math.min.apply(null,cfg.options.map(function(o){return o.price.member;}));
