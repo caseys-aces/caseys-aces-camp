@@ -1,5 +1,5 @@
 {
-  "_note": "Edit this file to change sites, weeks, prices, capacity and wording. Each site has its own age range; each week belongs to one site (\"site\"). Ages are counted on the first day of the earliest week. Site 2's weeks and capacity 35 are GUESSES for Casey to confirm. Prices, discounts, schedule and policy come from the 2026 RegFox page.",
+  "_note": "Edit this file to change sites, weeks, prices, capacity and wording. Each site has its own age range; each week belongs to one site (\"site\"). Ages are counted on the first day of the earliest week. 2027 dates from Chris (2026-12-12): week 1 is Tue Jun 1 to Fri Jun 4, 4 days only; the July 5 week is a full week (July 4 is a Sunday); last week starts Jul 26. A week can list \"options\" to limit which day options it offers, and a \"note\" shown on its tile. Capacity 35 is a GUESS. Prices, discounts, schedule and policy come from the 2026 RegFox page.",
   "campName": "Casey's Aces Summer Tennis Camp",
   "organizer": "Casey McAfee Sports, LLC",
   "year": 2027,
@@ -102,128 +102,152 @@
     {
       "id": "wk1",
       "label": "Week 1",
-      "start": "2027-06-07",
-      "end": "2027-06-11",
+      "start": "2027-06-01",
+      "end": "2027-06-04",
       "capacity": 35,
-      "site": "site1"
+      "site": "site1",
+      "options": [
+        "4day"
+      ],
+      "note": "Tue to Fri, 4 days only"
     },
     {
       "id": "wk2",
       "label": "Week 2",
-      "start": "2027-06-14",
-      "end": "2027-06-18",
+      "start": "2027-06-07",
+      "end": "2027-06-11",
       "capacity": 35,
       "site": "site1"
     },
     {
       "id": "wk3",
       "label": "Week 3",
-      "start": "2027-06-21",
-      "end": "2027-06-25",
+      "start": "2027-06-14",
+      "end": "2027-06-18",
       "capacity": 35,
       "site": "site1"
     },
     {
       "id": "wk4",
       "label": "Week 4",
-      "start": "2027-06-28",
-      "end": "2027-07-02",
+      "start": "2027-06-21",
+      "end": "2027-06-25",
       "capacity": 35,
       "site": "site1"
     },
     {
       "id": "wk5",
       "label": "Week 5",
-      "start": "2027-07-12",
-      "end": "2027-07-16",
+      "start": "2027-06-28",
+      "end": "2027-07-02",
       "capacity": 35,
       "site": "site1"
     },
     {
       "id": "wk6",
       "label": "Week 6",
-      "start": "2027-07-19",
-      "end": "2027-07-23",
+      "start": "2027-07-05",
+      "end": "2027-07-09",
       "capacity": 35,
       "site": "site1"
     },
     {
       "id": "wk7",
       "label": "Week 7",
-      "start": "2027-07-26",
-      "end": "2027-07-30",
+      "start": "2027-07-12",
+      "end": "2027-07-16",
       "capacity": 35,
       "site": "site1"
     },
     {
       "id": "wk8",
       "label": "Week 8",
-      "start": "2027-08-02",
-      "end": "2027-08-06",
+      "start": "2027-07-19",
+      "end": "2027-07-23",
+      "capacity": 35,
+      "site": "site1"
+    },
+    {
+      "id": "wk9",
+      "label": "Week 9",
+      "start": "2027-07-26",
+      "end": "2027-07-30",
       "capacity": 35,
       "site": "site1"
     },
     {
       "id": "s2wk1",
       "label": "Week 1",
+      "start": "2027-06-01",
+      "end": "2027-06-04",
+      "capacity": 35,
+      "site": "site2",
+      "options": [
+        "4day"
+      ],
+      "note": "Tue to Fri, 4 days only"
+    },
+    {
+      "id": "s2wk2",
+      "label": "Week 2",
       "start": "2027-06-07",
       "end": "2027-06-11",
       "capacity": 35,
       "site": "site2"
     },
     {
-      "id": "s2wk2",
-      "label": "Week 2",
+      "id": "s2wk3",
+      "label": "Week 3",
       "start": "2027-06-14",
       "end": "2027-06-18",
       "capacity": 35,
       "site": "site2"
     },
     {
-      "id": "s2wk3",
-      "label": "Week 3",
+      "id": "s2wk4",
+      "label": "Week 4",
       "start": "2027-06-21",
       "end": "2027-06-25",
       "capacity": 35,
       "site": "site2"
     },
     {
-      "id": "s2wk4",
-      "label": "Week 4",
+      "id": "s2wk5",
+      "label": "Week 5",
       "start": "2027-06-28",
       "end": "2027-07-02",
       "capacity": 35,
       "site": "site2"
     },
     {
-      "id": "s2wk5",
-      "label": "Week 5",
-      "start": "2027-07-12",
-      "end": "2027-07-16",
-      "capacity": 35,
-      "site": "site2"
-    },
-    {
       "id": "s2wk6",
       "label": "Week 6",
-      "start": "2027-07-19",
-      "end": "2027-07-23",
+      "start": "2027-07-05",
+      "end": "2027-07-09",
       "capacity": 35,
       "site": "site2"
     },
     {
       "id": "s2wk7",
       "label": "Week 7",
-      "start": "2027-07-26",
-      "end": "2027-07-30",
+      "start": "2027-07-12",
+      "end": "2027-07-16",
       "capacity": 35,
       "site": "site2"
     },
     {
       "id": "s2wk8",
       "label": "Week 8",
-      "start": "2027-08-02",
-      "end": "2027-08-06",
+      "start": "2027-07-19",
+      "end": "2027-07-23",
+      "capacity": 35,
+      "site": "site2"
+    },
+    {
+      "id": "s2wk9",
+      "label": "Week 9",
+      "start": "2027-07-26",
+      "end": "2027-07-30",
       "capacity": 35,
       "site": "site2"
     }

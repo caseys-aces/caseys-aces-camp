@@ -81,6 +81,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-o
 .week .top:focus-within{outline:2px solid var(--brand);outline-offset:2px;border-radius:10px}
 .wk-label{font-size:12px;font-weight:600;color:var(--muted)}
 .wk-dates{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:clamp(19px,5.2vw,26px);line-height:1;margin:2px 0 6px;white-space:nowrap;padding-right:22px}
+.wk-note{display:block;font-size:12px;font-weight:700;color:#b45309;margin:-2px 0 6px}
 .tick{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
 .week.on .tick{border-color:#a6b72a;background:radial-gradient(circle at 35% 35%,#eef77a,#d7ea3a 60%,#b9cc22)}
 .meter{display:block;height:5px;border-radius:9px;background:var(--line);overflow:hidden}
@@ -316,7 +317,7 @@ function weekTile(i, c, w){
   var clash = !sel && c.weeks.some(function(x){ var o=CFG.weeks.find(function(y){return y.id===x.weekId;}); return o && o.start===w.start; });
   var full = w.spotsLeft<=0 && !sel;
   var off = full || clash;
-  var days = CFG.options.map(function(o){
+  var days = weekOptions(CFG, w).map(function(o){
     var p = isMember()? o.price.member : o.price.nonMember;
     var on = sel && sel.optionId===o.id;
     return '<button type="button" data-c="'+i+'" data-wk="'+w.id+'" data-opt="'+o.id+'" aria-pressed="'+(on?'true':'false')+'">'+(o.id==='4day'?'4 days':'5 days')+' · '+money(p)+'</button>';
@@ -327,7 +328,7 @@ function weekTile(i, c, w){
   var pct = Math.round(100*(w.capacity-w.spotsLeft)/w.capacity);
   return '<div class="week'+(sel?' on':'')+(off?' full':'')+'">'+
     '<label class="top"><input type="checkbox" data-c="'+i+'" data-w="'+w.id+'"'+(sel?' checked':'')+(off?' disabled':'')+' aria-label="'+esc(w.fullLabel)+', '+dates+'">'+
-    '<span class="tick" aria-hidden="true"></span><span class="wk-label">'+esc(w.label)+'</span><span class="wk-dates" style="display:block">'+dates+'</span>'+
+    '<span class="tick" aria-hidden="true"></span><span class="wk-label">'+esc(w.label)+'</span><span class="wk-dates" style="display:block">'+dates+'</span>'+(w.note?'<span class="wk-note">'+esc(w.note)+'</span>':'')+
     '<span class="meter"><i style="width:'+pct+'%"></i></span><span class="spots'+(!clash&&w.spotsLeft<=5?' low':'')+'">'+spots+'</span></label>'+
     (sel?'<div class="days">'+days+'</div>':'')+
   '</div>';
@@ -387,7 +388,7 @@ document.addEventListener('change', function(e){
   if(t.name==='member'){ renderCampers(); return; }
   if(t.dataset.w){
     var c=campers[t.dataset.c];
-    if(t.checked) c.weeks.push({weekId:t.dataset.w, optionId:CFG.options[0].id});
+    if(t.checked) c.weeks.push({weekId:t.dataset.w, optionId:weekOptions(CFG, CFG.weeks.find(function(w){return w.id===t.dataset.w;}))[0].id});
     else c.weeks=c.weeks.filter(function(x){return x.weekId!==t.dataset.w;});
     c.weeks.sort(function(a,b){ return CFG.weeks.findIndex(function(w){return w.id===a.weekId;}) - CFG.weeks.findIndex(function(w){return w.id===b.weekId;}); });
     renderCampers();
