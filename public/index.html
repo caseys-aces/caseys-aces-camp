@@ -81,6 +81,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-o
 .week .top:focus-within{outline:2px solid var(--brand);outline-offset:2px;border-radius:10px}
 .wk-label{font-size:12px;font-weight:600;color:var(--muted)}
 .wk-dates{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:clamp(19px,5.2vw,26px);line-height:1;margin:2px 0 6px;white-space:nowrap;padding-right:22px}
+.sib-note{margin:2px 0 8px;font-size:14px;font-weight:700;color:#1f6b45}
 .wk-note{display:block;font-size:12px;font-weight:700;color:#b45309;margin:-2px 0 6px}
 .tick{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
 .week.on .tick{border-color:#a6b72a;background:radial-gradient(circle at 35% 35%,#eef77a,#d7ea3a 60%,#b9cc22)}
@@ -318,7 +319,7 @@ function weekTile(i, c, w){
   var full = w.spotsLeft<=0 && !sel;
   var off = full || clash;
   var days = weekOptions(CFG, w).map(function(o){
-    var p = isMember()? o.price.member : o.price.nonMember;
+    var p = (isMember()? o.price.member : o.price.nonMember) - (i>0 ? (CFG.siblingDiscount||0) : 0);
     var on = sel && sel.optionId===o.id;
     return '<button type="button" data-c="'+i+'" data-wk="'+w.id+'" data-opt="'+o.id+'" aria-pressed="'+(on?'true':'false')+'">'+(o.id==='4day'?'4 days':'5 days')+' · '+money(p)+'</button>';
   }).join('');
@@ -340,6 +341,7 @@ function weeksBlock(i){
   var sites=eligibleSites(CFG, c.dob), age=ageOn(c.dob, CFG.ageAsOf);
   if(!sites.length) return '<div class="weeks-wait bad">'+(isNaN(age)?'Please check the date of birth.':'Camp is for ages '+CFG.ageMin+' to '+CFG.ageMax+' on '+firstDay+'. '+(c.firstName?esc(c.firstName):'This camper')+' will be '+age+'.')+'</div>';
   var html='<label>Tap the weeks '+who+' will attend</label>';
+  if(i>0 && CFG.siblingDiscount) html+='<p class="sib-note">Prices shown for '+who+' include a $'+CFG.siblingDiscount+' sibling discount off each week.</p>';
   if(multi) html+='<p class="sub site-note">'+(c.firstName?esc(c.firstName):'This camper')+' will be '+age+' on '+firstDay+'. '+
     (sites.length>1?'That fits both sites, so pick weeks at either one (not the same week at both).':'That fits '+esc(sites[0].name)+'.')+'</p>';
   sites.forEach(function(site){
@@ -363,7 +365,7 @@ function updateSummary(){
   el('barAmt').textContent = money(p.total);
   el('barInfo').textContent = p.lines.length+' camper-week'+(p.lines.length===1?'':'s')+(p.discountTotal?' · '+money(p.discountTotal)+' off':'');
   el('discNote').textContent = el('code').value && !p.codeValid ? 'That code isn\'t recognized.' :
-    'Siblings automatically get $'+CFG.siblingDiscount+' off each additional camper. Only one discount per camper (we apply whichever is bigger).';
+    'Siblings automatically get $'+CFG.siblingDiscount+' off each week for every camper after the first. Only one discount per camper (we apply whichever is bigger).';
   if(!p.lines.length){ el('summary').innerHTML='<p class="sub">Pick weeks above to see your total.</p>'; return p; }
   var rows = p.lines.map(function(l){
     return '<tr><td>'+esc(l.camper)+' · '+esc(l.week)+' · '+esc(l.option.split(' (')[0])+'</td><td>'+money(l.base)+'</td></tr>';
@@ -492,7 +494,7 @@ api.config().then(function(cfg){
   el('about').innerHTML='<div class="about"><div><h2>Summer tennis, made fun</h2><p>'+esc(cfg.intro)+'</p>'+
     '<h3>Pricing per week</h3><div class="price-grid"><span></span><b>'+esc(cfg.hoaName)+'</b><b>Non-'+esc(cfg.hoaName)+'</b>'+
     cfg.options.map(function(o){return '<span>'+esc(o.label)+'</span><span>'+money(o.price.member)+'</span><span>'+money(o.price.nonMember)+'</span>';}).join('')+'</div>'+
-    '<p class="sub" style="margin-top:8px">$'+cfg.siblingDiscount+' off for each sibling. Register all your kids on one form.</p>'+
+    '<p class="sub" style="margin-top:8px">Siblings get $'+cfg.siblingDiscount+' off each week. Register all your kids on one form.</p>'+
     '<h3>What to bring</h3><ul>'+cfg.whatToBring.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
     '<div class="note">'+esc(cfg.notice)+'</div></div>'+
     '<div><h3 style="margin-top:0">Daily schedule</h3><ul class="sched">'+cfg.schedule.map(function(r){return '<li><span>'+esc(r[0])+'</span>'+esc(r[1])+'</li>';}).join('')+'</ul>'+
