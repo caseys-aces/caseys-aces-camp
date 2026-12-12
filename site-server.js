@@ -14,7 +14,9 @@ const crypto = require('node:crypto');
 const DAY_NAMES = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 
 module.exports = function createSite(ctx) {
-  const { db, send, readBody, adminUser, needAdmin, logAction, stripe, stripeEnabled, publicUrl, syncSheetSoon, contactEmail } = ctx;
+  const { db, send, readBody, adminUser, needAdmin, logAction, stripe, paymentMode, testMode, publicUrl, syncSheetSoon, contactEmail } = ctx;
+  // Stripe is used only when the camp's payment mode says so: in test mode that means a sk_test_ key only.
+  const stripeOn = () => paymentMode() === 'stripe';
   const site = JSON.parse(fs.readFileSync(path.join(__dirname, 'site.json'), 'utf8'));
 
   db.exec(`
@@ -91,7 +93,7 @@ CREATE TABLE IF NOT EXISTS day_camp_regs (
   }
 
   function publicSite() {
-    return { ...site, startMonths: startMonths().map(ym => ({ value: ym, label: monthLabel(ym) })), paymentMode: stripeEnabled ? 'stripe' : 'offline', camps: listCamps(false) };
+    return { ...site, startMonths: startMonths().map(ym => ({ value: ym, label: monthLabel(ym) })), paymentMode: stripeOn() ? 'stripe' : 'offline', testMode: testMode(), camps: listCamps(false) };
   }
 
   // ---------- one-day camps ----------
@@ -157,7 +159,7 @@ CREATE TABLE IF NOT EXISTS day_camp_regs (
     if (b.waiverAccepted !== true) errors.push('Please agree to the participation waiver.');
     return {
       parent, emergency, hoa: b.hoa === 'hoa', photoRelease: b.photoRelease === 'yes', notes: str(b.notes, 1000),
-      signature, signatureImage, waiverAccepted: true, signedAt: new Date().toISOString(),
+      signature, signatureImage, waiverAccepted: true, signedAt: new Date().toISOString(), test: testMode(),
       waiverText: site.waiverText, photoReleaseText: site.photoReleaseText, waiverToken: token()
     };
   }
@@ -314,7 +316,7 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
     const lessons = db.prepare('SELECT * FROM lesson_signups ORDER BY id DESC').all().map(r => ({ ...r, data: JSON.parse(r.data),
       payments: db.prepare('SELECT amount, status, at, note FROM lesson_payments WHERE signup_id = ? ORDER BY id DESC').all(r.id) }));
     const camps = listCamps(true).map(c => ({ ...c, regs: db.prepare('SELECT * FROM day_camp_regs WHERE camp_id = ? ORDER BY id DESC').all(c.id).map(r => ({ ...r, data: JSON.parse(r.data) })) }));
-    return { site, lessons, camps, stripe: stripeEnabled };
+    return { site, lessons, camps, stripe: stripeOn(), testMode: testMode() };
   }
 
   const PAGES = { '/home': 'home.html', '/lessons': 'lessons.html', '/lessons/signup': 'lessons.html', '/lessons/thanks': 'lessons.html', '/camps/thanks': 'daycamp.html', '/site.css': 'site.css', '/site.js': 'site.js', '/admin/site': 'site-admin.html' };
@@ -367,7 +369,7 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
         .run(new Date().toISOString(), JSON.stringify(data), data.groupId, data.days.join(','), monthly, data.firstMonth).lastInsertRowid);
       syncSheetSoon();
       const waiverUrl = `/lesson-waiver/${id}/${data.waiverToken}`;
-      if (stripeEnabled) {
+      if (stripeOn()) {
         try { send(res, 200, { id, checkoutUrl: await startLessonCheckout(id, data, monthly, data.waiverToken) }); }
         catch (e) { console.error(e); send(res, 502, { errors: ['We saved your sign-up but could not open the payment page. Please email ' + contactEmail + '.'] }); }
         return true;
@@ -388,7 +390,7 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
         .run(camp.id, new Date().toISOString(), JSON.stringify(data), data.kids.length, total).lastInsertRowid);
       syncSheetSoon();
       const tok = data.waiverToken;
-      if (stripeEnabled) {
+      if (stripeOn()) {
         try {
           const s = await stripe('checkout/sessions', {
             mode: 'payment', customer_email: data.parent.email, client_reference_id: 'daycamp-' + id,
@@ -413,7 +415,7 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
     if (cu) {
       const row = db.prepare('SELECT * FROM lesson_signups WHERE id = ?').get(Number(cu[1]));
       const d = row && JSON.parse(row.data);
-      if (!d || !sameToken(cu[2], d.waiverToken) || !row.customer_id || !stripeEnabled) { send(res, 404, { errors: ['Not found.'] }); return true; }
+      if (!d || !sameToken(cu[2], d.waiverToken) || !row.customer_id || !stripeOn()) { send(res, 404, { errors: ['Not found.'] }); return true; }
       const s = await stripe('billing_portal/sessions', { customer: row.customer_id, return_url: publicUrl + '/home' });
       send(res, 200, { url: s.url });
       return true;
@@ -476,7 +478,7 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
         const d = JSON.parse(r.data), who = `Lessons #${r.id} (${d.player.name})`;
         try {
           if (b.action === 'stop-end' || b.action === 'stop-now') {
-            if (r.subscription_id && stripeEnabled) {
+            if (r.subscription_id && stripeOn()) {
               if (b.action === 'stop-now') await stripe('subscriptions/' + r.subscription_id, {}, 'DELETE');
               else {
                 const sub = await stripe('subscriptions/' + r.subscription_id, { cancel_at_period_end: 'true' });
@@ -486,7 +488,7 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
             }
             if (b.action === 'stop-now' || !r.subscription_id) db.prepare("UPDATE lesson_signups SET status = 'stopped' WHERE id = ?").run(r.id);
             logAction(me, `${who}: ${b.action === 'stop-now' ? 'stopped billing now' : 'set to stop after the paid month'}`);
-          } else if (b.action === 'resume' && r.subscription_id && stripeEnabled) {
+          } else if (b.action === 'resume' && r.subscription_id && stripeOn()) {
             await stripe('subscriptions/' + r.subscription_id, { cancel_at_period_end: 'false' });
             db.prepare('UPDATE lesson_signups SET stop_at = NULL WHERE id = ?').run(r.id);
             logAction(me, `${who}: kept billing (undid stop)`);
@@ -496,7 +498,7 @@ h1{font-size:24px;margin:0 0 2px}h2{font-size:18px;margin:28px 0 6px;border-bott
             const monthly = group && days.length <= group.maxDaysPerWeek ? groupPrice(group, days.length, d.hoa) : null;
             const amount = Number(b.monthly) > 0 ? Number(b.monthly) : monthly;
             if (!group || !days.length || !amount) { send(res, 400, { errors: ['Pick a group and its days.'] }); return true; }
-            if (r.subscription_id && stripeEnabled && amount !== r.monthly) {
+            if (r.subscription_id && stripeOn() && amount !== r.monthly) {
               const sub = await stripe('subscriptions/' + r.subscription_id, null, 'GET');
               const item = sub.items.data[0];
               await stripe('subscriptions/' + r.subscription_id, {

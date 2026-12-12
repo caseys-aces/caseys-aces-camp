@@ -70,7 +70,7 @@ var group = function (id) { return D.site.groups.find(function (g) { return g.id
 function load() {
   return fetch('/api/admin/site').then(function (r) { return r.json(); }).then(function (d) {
     D = d;
-    el('who').textContent = 'Signed in as ' + d.me.name + (d.me.role === 'view' ? ' (view only)' : '') + (d.stripe ? '' : ' · Stripe not connected yet: sign-ups are saved as "not paid yet"');
+    el('who').textContent = 'Signed in as ' + d.me.name + (d.me.role === 'view' ? ' (view only)' : '') + (d.testMode ? ' · Test mode is on (switch it in the summer camp admin)' : '') + (d.stripe ? '' : ' · No card payments right now: sign-ups are saved as "not paid yet"');
     var cur = d.lessons.filter(function (l) { return l.status === 'active' || l.status === 'past_due'; });
     var mrr = cur.reduce(function (s, l) { return s + l.monthly; }, 0);
     var upcoming = d.camps.filter(function (c) { return c.date >= new Date().toISOString().slice(0, 10); });
@@ -164,7 +164,7 @@ function camps() {
   var list = D.camps.map(function (c) {
     var regs = c.regs.map(function (r) {
       var d = r.data;
-      return '<tr><td>#' + r.id + '<div class="muted">' + when(r.created_at) + '</div></td><td>' + d.kids.map(function (k) { return esc(k.name) + ' (' + esc(k.age) + ')' + (k.medical ? ' <span class="med">' + esc(k.medical) + '</span>' : ''); }).join('<br>') + '</td>' +
+      return '<tr><td>#' + r.id + (d.test ? ' <span class="pill unpaid">TEST</span>' : '') + '<div class="muted">' + when(r.created_at) + '</div></td><td>' + d.kids.map(function (k) { return esc(k.name) + ' (' + esc(k.age) + ')' + (k.medical ? ' <span class="med">' + esc(k.medical) + '</span>' : ''); }).join('<br>') + '</td>' +
         '<td>' + esc(d.parent.name) + '<div class="muted">' + esc(d.parent.phone) + '<br>' + esc(d.parent.email) + '</div><div class="muted">Emergency: ' + esc(d.emergency.name) + ' ' + esc(d.emergency.phone) + '</div></td>' +
         '<td>' + money(r.total) + '<div class="muted">' + (d.hoa ? 'HOA' : 'Non-HOA') + '</div></td><td>' + (d.photoRelease ? 'Photos OK' : '<b>No photos</b>') + '<div><a href="/admin/daycamp-waiver/' + r.id + '" target="_blank">Waiver</a></div></td>' +
         '<td>' + (full() ? '<select data-reg="' + r.id + '">' + ['unpaid', 'paid', 'cancelled'].map(function (s) { return '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' : '<span class="pill ' + r.status + '">' + r.status + '</span>') + '</td></tr>';

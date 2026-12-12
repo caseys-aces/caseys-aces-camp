@@ -45,6 +45,7 @@
       (opts.cta && opts.cta.length ? '<div class="hero-cta">' + opts.cta.join('') + '</div>' : '') +
       '</div>' + (opts.slim ? '' : COURT) + '</div>';
     document.body.insertBefore(h, document.body.firstChild);
+    if (site.testMode) { var t = document.createElement('div'); t.style.cssText = 'background:#d7ea3a;color:#14241b;text-align:center;font-size:14px;font-weight:600;padding:6px 16px'; t.textContent = 'Test mode: sign-ups here are practice only. No real card is charged.'; document.body.insertBefore(t, h); }
     document.title = (opts.pageTitle ? opts.pageTitle + ' · ' : '') + site.businessName;
   };
   S.footer = function (site) {

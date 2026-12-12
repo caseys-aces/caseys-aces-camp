@@ -22,3 +22,5 @@ services:
         sync: false          # filled in after Casey's Google Sheet setup
       - key: GOOGLE_SHEET_SECRET
         sync: false
+      - key: GOOGLE_MAPS_BROWSER_KEY
+        sync: false          # optional: turns on the address finder (Google Places API, browser key)
