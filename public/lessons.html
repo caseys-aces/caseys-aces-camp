@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up for lessons · Casey's Aces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main id="app">
+  <form id="form" novalidate>
+    <section class="card">
+      <h2>Player</h2>
+      <div class="grid">
+        <div><label class="req" for="plName">Player's full name</label><input id="plName" type="text"></div>
+        <div><label class="req" for="plDob">Date of birth</label><input id="plDob" type="date"></div>
+      </div>
+      <div style="margin-top:12px"><label for="plMed">Medical conditions, allergies or medications (optional)</label><textarea id="plMed"></textarea></div>
+    </section>
+
+    <section class="card">
+      <h2>Group and days</h2>
+      <p class="sub">Pick the group for your player's age, then the day(s) of the week.</p>
+      <div class="pick" id="groupPick"></div>
+      <div id="dayBox" style="margin-top:16px"></div>
+      <div class="grid" style="margin-top:16px">
+        <div><label class="req">HOA status</label>
+          <div class="toggle"><label><input type="radio" name="hoa" value="hoa"> <span id="hoaLabel">HOA member</span></label><label><input type="radio" name="hoa" value="non-hoa"> Non-HOA</label></div></div>
+        <div><label class="req" for="start">First month</label><select id="start"></select></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Parent or guardian</h2>
+      <div class="grid">
+        <div><label class="req" for="pName">Full name</label><input id="pName" type="text" autocomplete="name"></div>
+        <div><label class="req" for="pEmail">Email</label><input id="pEmail" type="email" autocomplete="email"></div>
+        <div><label class="req" for="pPhone">Mobile phone</label><input id="pPhone" type="tel" autocomplete="tel"></div>
+      </div>
+      <h3 style="margin-top:18px">Emergency contact</h3>
+      <div class="grid">
+        <div><label class="req" for="eName">Name</label><input id="eName" type="text"></div>
+        <div><label class="req" for="ePhone">Phone</label><input id="ePhone" type="tel"></div>
+      </div>
+      <div style="margin-top:12px"><label for="notes">Notes for Casey (optional)</label><textarea id="notes"></textarea></div>
+    </section>
+
+    <section class="card" id="waivers"></section>
+
+    <section class="card">
+      <h2>Your monthly price</h2>
+      <div id="summary"><p class="sub">Pick a group and days to see the price.</p></div>
+      <p class="sub" id="policy" style="margin-top:12px"></p>
+      <div class="errors" id="errors"></div>
+      <button class="primary" type="submit" id="submit">Sign up</button>
+    </section>
+  </form>
+</main>
+<script src="/site.js"></script>
+<script>
+(function () {
+  var S = window.SITE, el = S.el, esc = S.esc, money = S.money, SITE_CFG, waiver;
+  function group() { var r = document.querySelector('input[name=group]:checked'); return r && SITE_CFG.groups.find(function (g) { return g.id === r.value; }); }
+  function days() { return [].slice.call(document.querySelectorAll('input[name=day]:checked')).map(function (x) { return x.value; }); }
+  function hoa() { var r = document.querySelector('input[name=hoa]:checked'); return r ? r.value : ''; }
+  function price() {
+    var g = group(), n = days().length, h = hoa();
+    if (!g || !n || !h || !g.price[String(n)]) return null;
+    return g.price[String(n)][h === 'hoa' ? 'hoa' : 'nonHoa'];
+  }
+  function renderDays() {
+    var g = group(), box = el('dayBox');
+    if (!g) { box.innerHTML = ''; return update(); }
+    var max = g.maxDaysPerWeek;
+    box.innerHTML = '<label class="req">' + (max > 1 ? 'Which day(s)? Pick 1 or 2.' : 'Which day?') + '</label><div class="toggle">' +
+      g.days.map(function (d) { return '<label><input type="' + (max > 1 ? 'checkbox' : 'radio') + '" name="day" value="' + d + '"> ' + S.DAYS[d] + '</label>'; }).join('') +
+      '</div><p class="sub" style="margin-top:6px">' + esc(g.time) + '</p>';
+    update();
+  }
+  function update() {
+    var g = group(), d = days();
+    if (g && g.maxDaysPerWeek > 1) [].forEach.call(document.querySelectorAll('input[name=day]'), function (x) { x.disabled = !x.checked && d.length >= g.maxDaysPerWeek; });
+    var p = price(), startSel = el('start');
+    if (p == null) { el('summary').innerHTML = '<p class="sub">Pick a group, days and HOA status to see the price.</p>'; return; }
+    var first = startSel.options[startSel.selectedIndex] ? startSel.options[startSel.selectedIndex].text : '';
+    el('summary').innerHTML = '<div>' + esc(g.name) + ' · ' + esc(S.dayList(d)) + ' · ' + esc(g.time) + '</div>' +
+      '<div class="total"><span>' + (SITE_CFG.paymentMode === 'stripe' ? 'Today (' + esc(first) + ')' : 'Per month') + '</span><span class="amt">' + money(p) + '</span></div>' +
+      (SITE_CFG.paymentMode === 'stripe' ? '<p class="sub" style="margin:4px 0 0">Then ' + money(p) + ' on the ' + ord(SITE_CFG.chargeDay) + ' of each month after that.</p>' : '');
+  }
+  function ord(n) { return n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'); }
+
+  function thanks(site) {
+    var q = new URLSearchParams(location.search);
+    if (location.pathname !== '/lessons/thanks' || !/^\d+$/.test(q.get('id') || '')) return false;
+    var tok = /^[0-9a-f]{32}$/.test(q.get('t') || '') ? q.get('t') : '';
+    var paid = q.get('paid') === '1';
+    el('app').innerHTML = '<section class="card done"><h2>' + (paid ? 'You\'re signed up!' : 'Payment not finished') + '</h2>' +
+      '<p>' + (paid ? 'Your first month is paid. We\'ll charge the same card on the ' + ord(site.chargeDay) + ' of each month. Casey will be in touch with anything you need before the first class.' :
+        'Your sign-up is saved but not paid yet. <a href="/lessons/signup">Try again</a>, or contact Casey at ' + esc(site.contactPhone) + '.') + '</p>' +
+      (tok ? '<p><a class="btn green" target="_blank" rel="noopener" href="/lesson-waiver/' + q.get('id') + '/' + tok + '">Download your signed waiver</a></p><p class="sub">Keep this page\'s link to change your card later.</p>' +
+        (paid && site.paymentMode === 'stripe' ? '<p><button type="button" id="card">Update the card we charge</button></p>' : '') : '') +
+      '<p><a href="/home">Back to Casey\'s Aces</a></p></section>';
+    var b = el('card');
+    if (b) b.onclick = function () { S.post('/api/lessons/' + q.get('id') + '/' + tok + '/card', {}).then(function (r) { if (r.body.url) location.href = r.body.url; else alert('Card changes open once your first payment has gone through. Please try again in a minute.'); }); };
+    return true;
+  }
+
+  S.getJSON('/api/site').then(function (site) {
+    SITE_CFG = site;
+    S.header(site, { title: 'Sign up for lessons', small: site.businessName, slim: true, pageTitle: 'Sign up', current: 'lessons' });
+    S.footer(site);
+    if (thanks(site)) return;
+    el('hoaLabel').textContent = site.hoaName + ' member';
+    el('groupPick').innerHTML = site.groups.map(function (g) {
+      var p1 = g.price['1'];
+      return '<label style="--c:' + esc(g.color) + '"><input type="radio" name="group" value="' + esc(g.id) + '"><strong>' + esc(g.name) + '</strong><small>' + esc(g.ages) + ' · ' + esc(g.time) + '</small><small>From ' + money(p1.hoa) + '/month</small></label>';
+    }).join('');
+    el('start').innerHTML = site.startMonths.map(function (m) { return '<option value="' + m.value + '">' + esc(m.label) + '</option>'; }).join('');
+    el('policy').textContent = site.paymentMode === 'stripe' ? site.lessonPolicy + ' Next you\'ll pay securely by card.' : 'No payment is taken on this page yet. Casey will contact you about payment.';
+    el('submit').textContent = site.paymentMode === 'stripe' ? 'Sign up & continue to payment' : 'Sign up';
+    waiver = S.waiverBlock(el('waivers'), site);
+    var pre = new URLSearchParams(location.search).get('group');
+    if (pre) { var r = document.querySelector('input[name=group][value="' + pre.replace(/[^a-z0-9-]/g, '') + '"]'); if (r) { r.checked = true; renderDays(); } }
+  });
+
+  document.addEventListener('change', function (e) {
+    if (e.target.name === 'group') renderDays();
+    else if (e.target.name === 'day' || e.target.name === 'hoa' || e.target.id === 'start') update();
+  });
+
+  el('form').onsubmit = function (e) {
+    e.preventDefault();
+    var body = Object.assign({
+      player: { name: el('plName').value, dob: el('plDob').value, medical: el('plMed').value },
+      groupId: (group() || {}).id, days: days(), hoa: hoa(), firstMonth: el('start').value,
+      parent: { name: el('pName').value, email: el('pEmail').value, phone: el('pPhone').value },
+      emergency: { name: el('eName').value, phone: el('ePhone').value }, notes: el('notes').value
+    }, waiver.read());
+    var btn = el('submit'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving...';
+    S.post('/api/lessons/signup', body).then(function (r) {
+      btn.disabled = false; btn.textContent = label;
+      if (!r.ok) return S.showErrors(el('errors'), r.body.errors || ['Something went wrong.']);
+      if (r.body.checkoutUrl) { location.href = r.body.checkoutUrl; return; }
+      el('app').innerHTML = '<section class="card done"><h2>You\'re signed up!</h2><p>Sign-up #' + r.body.id + ' · ' + money(r.body.monthly) + ' per month.</p>' +
+        '<p>Casey will contact you at ' + esc(body.parent.email) + ' about payment and your first class.</p>' +
+        '<p><a class="btn green" target="_blank" rel="noopener" href="' + esc(r.body.waiverUrl) + '">Download your signed waiver</a></p><p><a href="/home">Back to Casey\'s Aces</a></p></section>';
+      scrollTo(0, 0);
+    }).catch(function () { btn.disabled = false; btn.textContent = label; S.showErrors(el('errors'), ['Could not reach the server. Please try again.']); });
+  };
+})();
+</script>
+</body>
+</html>

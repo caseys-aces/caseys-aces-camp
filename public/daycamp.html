@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camp · Casey's Aces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main id="app"><section class="card"><p class="sub">Loading...</p></section></main>
+<script src="/site.js"></script>
+<script>
+(function () {
+  var S = window.SITE, el = S.el, esc = S.esc, money = S.money, SITE_CFG, CAMP, waiver, kids = [{ name: '', age: '', medical: '' }];
+  var q = new URLSearchParams(location.search);
+  var slug = location.pathname === '/camps/thanks' ? (q.get('camp') || '') : location.pathname.split('/')[2];
+
+  function hoa() { var r = document.querySelector('input[name=hoa]:checked'); return r ? r.value : ''; }
+  function total() {
+    var h = hoa(); if (!h) return null;
+    var list = h === 'hoa' ? CAMP.prices.hoa : CAMP.prices.nonHoa;
+    return list[Math.min(kids.length, list.length) - 1];
+  }
+  function renderKids() {
+    el('kids').innerHTML = kids.map(function (k, i) {
+      return '<div class="kid"><div class="kid-head"><h3>Child ' + (i + 1) + '</h3>' + (kids.length > 1 ? '<button type="button" class="link" data-rm="' + i + '">Remove</button>' : '') + '</div><div class="grid">' +
+        '<div><label class="req" for="k' + i + 'n">Full name</label><input id="k' + i + 'n" type="text" data-k="' + i + '" data-f="name" value="' + esc(k.name) + '"></div>' +
+        '<div><label class="req" for="k' + i + 'a">Age</label><input id="k' + i + 'a" type="number" min="2" max="18" data-k="' + i + '" data-f="age" value="' + esc(k.age) + '"></div>' +
+        '<div><label for="k' + i + 'm">Allergies or medical notes</label><input id="k' + i + 'm" type="text" data-k="' + i + '" data-f="medical" value="' + esc(k.medical) + '"></div></div></div>';
+    }).join('');
+    el('addKid').hidden = kids.length >= CAMP.prices.hoa.length || (CAMP.spotsLeft != null && kids.length >= CAMP.spotsLeft);
+    update();
+  }
+  function update() {
+    var t = total();
+    el('summary').innerHTML = t == null ? '<p class="sub">Choose your HOA status to see the total.</p>' :
+      '<div class="total"><span>' + kids.length + ' child' + (kids.length > 1 ? 'ren' : '') + '</span><span class="amt">' + money(t) + '</span></div>';
+  }
+
+  function priceTable(c) {
+    return '<table style="border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px"><tr><td></td><th style="padding:2px 12px;text-align:right">HOA</th><th style="padding:2px 12px;text-align:right">Non-HOA</th></tr>' +
+      c.prices.hoa.map(function (p, i) { return '<tr><td>' + (i + 1) + ' child' + (i ? 'ren' : '') + '</td><td style="padding:2px 12px;text-align:right">' + money(p) + '</td><td style="padding:2px 12px;text-align:right">' + money(c.prices.nonHoa[i]) + '</td></tr>'; }).join('') + '</table>';
+  }
+
+  function thanks() {
+    var tok = /^[0-9a-f]{32}$/.test(q.get('t') || '') ? q.get('t') : '', id = /^\d+$/.test(q.get('id') || '') ? q.get('id') : '';
+    var paid = q.get('paid') === '1';
+    el('app').innerHTML = '<section class="card done"><h2>' + (paid ? 'You\'re registered!' : 'Payment not finished') + '</h2>' +
+      '<p>' + (paid ? 'Your payment went through. See you at ' + esc(CAMP ? CAMP.name : 'camp') + '!' : 'Your registration is saved but not paid. <a href="/camps/' + esc(slug) + '">Try again</a>, or call ' + esc(SITE_CFG.contactPhone) + '.') + '</p>' +
+      (tok && id ? '<p><a class="btn green" target="_blank" rel="noopener" href="/daycamp-waiver/' + id + '/' + tok + '">Download your signed waiver</a></p>' : '') +
+      '<p><a href="/home">Back to Casey\'s Aces</a></p></section>';
+  }
+
+  fetch('/api/camps/' + encodeURIComponent(slug)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); }).then(function (r) {
+    if (!r.ok) {
+      return S.getJSON('/api/site').then(function (site) {
+        SITE_CFG = site; S.header(site, { title: 'Camp not found', slim: true, current: 'camps' }); S.footer(site);
+        if (location.pathname === '/camps/thanks') return thanks();
+        el('app').innerHTML = '<section class="card"><p>We couldn\'t find that camp. <a href="/home#camps">See current camps</a>.</p></section>';
+      });
+    }
+    SITE_CFG = r.body.site; CAMP = r.body.camp;
+    S.header(SITE_CFG, { title: CAMP.name, small: S.longDate(CAMP.date) + (CAMP.time ? ' · ' + CAMP.time : ''), slim: true, pageTitle: CAMP.name, current: 'camps',
+      facts: [CAMP.ages, CAMP.level, CAMP.spotsLeft != null && CAMP.status === 'open' ? CAMP.spotsLeft + ' spots left' : ''].filter(Boolean).map(esc) });
+    S.footer(SITE_CFG);
+    if (location.pathname === '/camps/thanks') return thanks();
+    var open = CAMP.status === 'open' && CAMP.spotsLeft !== 0;
+    var info = '<section class="card"><div class="two"><div>' + (CAMP.description ? '<p style="margin-top:0">' + esc(CAMP.description) + '</p>' : '') +
+      '<h3>Where</h3><p style="margin-top:0">' + esc(CAMP.location) + '</p>' +
+      (CAMP.activities.length ? '<h3>Activities</h3><ul class="good">' + CAMP.activities.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' : '') +
+      (CAMP.bring.length ? '<h3 style="margin-top:12px">What to bring</h3><ul class="good">' + CAMP.bring.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' : '') +
+      '</div><div><h3>Price</h3>' + priceTable(CAMP) + (CAMP.hasFlyer ? '<p><a href="/camps/' + esc(CAMP.slug) + '/flyer" target="_blank" rel="noopener"><img class="flyer" src="/camps/' + esc(CAMP.slug) + '/flyer" alt="Camp flyer"></a></p>' : '') + '</div></div></section>';
+    if (!open) { el('app').innerHTML = info + '<section class="card done"><h2>' + (CAMP.spotsLeft === 0 ? 'This camp is full' : 'Registration is closed') + '</h2><p>Questions? Call ' + esc(SITE_CFG.contactPhone) + '.</p></section>'; return; }
+    el('app').innerHTML = info + '<form id="form" novalidate>' +
+      '<section class="card"><h2>Children</h2><p class="sub">Up to ' + CAMP.prices.hoa.length + ' children on one registration.</p><div id="kids"></div><button type="button" id="addKid">+ Add a child</button></section>' +
+      '<section class="card"><h2>Parent or guardian</h2><div class="grid">' +
+        '<div><label class="req" for="pName">Full name</label><input id="pName" type="text" autocomplete="name"></div>' +
+        '<div><label class="req" for="pEmail">Email</label><input id="pEmail" type="email" autocomplete="email"></div>' +
+        '<div><label class="req" for="pPhone">Mobile phone</label><input id="pPhone" type="tel" autocomplete="tel"></div>' +
+        '<div><label class="req" for="eName">Emergency contact name</label><input id="eName" type="text"></div>' +
+        '<div><label class="req" for="ePhone">Emergency contact phone</label><input id="ePhone" type="tel"></div></div>' +
+        '<div style="margin-top:14px"><label class="req">HOA status</label><div class="toggle"><label><input type="radio" name="hoa" value="hoa"> ' + esc(SITE_CFG.hoaName) + ' member</label><label><input type="radio" name="hoa" value="non-hoa"> Non-HOA</label></div></div>' +
+        '<div style="margin-top:12px"><label for="notes">Notes (optional)</label><textarea id="notes"></textarea></div></section>' +
+      '<section class="card" id="waivers"></section>' +
+      '<section class="card"><h2>Total</h2><div id="summary"></div><p class="sub" style="margin-top:12px">' + (SITE_CFG.paymentMode === 'stripe' ? esc(SITE_CFG.dayCampPolicy) + ' Next you\'ll pay securely by card.' : 'No payment is taken on this page yet. Casey will contact you about payment.') + '</p>' +
+      '<div class="errors" id="errors"></div><button class="primary" type="submit" id="submit">' + (SITE_CFG.paymentMode === 'stripe' ? 'Register & continue to payment' : 'Register') + '</button></section></form>';
+    waiver = S.waiverBlock(el('waivers'), SITE_CFG);
+    renderKids();
+    el('addKid').onclick = function () { kids.push({ name: '', age: '', medical: '' }); renderKids(); };
+    el('form').addEventListener('input', function (e) { var k = e.target.dataset.k; if (k !== undefined) kids[k][e.target.dataset.f] = e.target.value; });
+    el('form').addEventListener('change', function (e) { if (e.target.name === 'hoa') update(); });
+    el('form').addEventListener('click', function (e) { if (e.target.dataset.rm !== undefined) { kids.splice(+e.target.dataset.rm, 1); renderKids(); } });
+    el('form').onsubmit = function (e) {
+      e.preventDefault();
+      var body = Object.assign({ kids: kids, hoa: hoa(), notes: el('notes').value,
+        parent: { name: el('pName').value, email: el('pEmail').value, phone: el('pPhone').value },
+        emergency: { name: el('eName').value, phone: el('ePhone').value } }, waiver.read());
+      var btn = el('submit'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving...';
+      S.post('/api/camps/' + CAMP.slug + '/register', body).then(function (r) {
+        btn.disabled = false; btn.textContent = label;
+        if (!r.ok) return S.showErrors(el('errors'), r.body.errors || ['Something went wrong.']);
+        if (r.body.checkoutUrl) { location.href = r.body.checkoutUrl; return; }
+        el('app').innerHTML = '<section class="card done"><h2>You\'re registered!</h2><p>Registration #' + r.body.id + ' · Total ' + money(r.body.total) + '</p>' +
+          '<p>Casey will contact you at ' + esc(body.parent.email) + ' about payment.</p><p><a class="btn green" target="_blank" rel="noopener" href="' + esc(r.body.waiverUrl) + '">Download your signed waiver</a></p></section>';
+        scrollTo(0, 0);
+      }).catch(function () { btn.disabled = false; btn.textContent = label; S.showErrors(el('errors'), ['Could not reach the server. Please try again.']); });
+    };
+  });
+})();
+</script>
+</body>
+</html>
