@@ -10,6 +10,7 @@
 //   GOOGLE_SHEET_URL     optional. The Apps Script web app link from Casey's Google Sheet (google/SETUP.md).
 //   GOOGLE_SHEET_SECRET  optional. The shared password typed into that script.
 //   GOOGLE_MAPS_BROWSER_KEY optional. Google Maps browser key (Places API New) for the address finder.
+//   (Test mode is switched on/off in /admin; it starts ON. Test registrations use simulated payment, or Stripe test checkout with an sk_test_ key.)
 //   PUBLIC_URL           the site's address, e.g. https://camp.example.com (needed for Stripe)
 
 const http = require('node:http');
@@ -68,7 +69,23 @@ CREATE TABLE IF NOT EXISTS admin_log (
   at TEXT NOT NULL,
   who TEXT NOT NULL,
   action TEXT NOT NULL
-);`);
+);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
+try { db.exec('ALTER TABLE registrations ADD COLUMN test INTEGER NOT NULL DEFAULT 0'); } catch { /* already there */ }
+
+// ---------- test mode ----------
+// On until an admin turns it off (the site is not announced yet). While on, every new
+// registration is flagged as a test, a banner says so, and payment is simulated, unless a
+// Stripe TEST key (sk_test_) is set, in which case Stripe's own test checkout is used.
+// A live Stripe key is never used for a test registration.
+const getSetting = (k, d) => { const r = db.prepare('SELECT value FROM settings WHERE key = ?').get(k); return r ? r.value : d; };
+const setSetting = (k, v) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, String(v));
+const testMode = () => getSetting('testMode', '1') === '1';
+function paymentMode() {
+  if (testMode()) return STRIPE_KEY.startsWith('sk_test_') ? 'stripe' : 'simulated';
+  return STRIPE_KEY ? 'stripe' : 'offline';
+}
+const statusLabel = r => (r.test ? 'TEST ' : '') + r.status;
 
 function spotsTaken() {
   const rows = db.prepare(`SELECT week_id, COUNT(*) n FROM enrollments e
@@ -83,7 +100,8 @@ function publicConfig() {
   const taken = spotsTaken();
   return {
     ...config,
-    paymentMode: STRIPE_KEY ? 'stripe' : 'offline',
+    paymentMode: paymentMode(),
+    testMode: testMode(),
     mapsKey: process.env.GOOGLE_MAPS_BROWSER_KEY || '',
     version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7),
     weeks: config.weeks.map(w => ({ ...w, spotsLeft: Math.max(0, w.capacity - (taken[w.id] || 0)) }))
@@ -298,7 +316,7 @@ function rosterRows(week) {
     const c = r.data.campers[e.camper_index] || {};
     const w = config.weeks.find(x => x.id === e.week_id) || {};
     const o = config.options.find(x => x.id === e.option_id) || {};
-    rows.push([r.id, r.status, w.fullLabel, `${w.start} to ${w.end}`, o.id === '4day' ? 4 : 5, c.lastName, c.firstName, c.dob,
+    rows.push([r.id, statusLabel(r), w.fullLabel, `${w.start} to ${w.end}`, o.id === '4day' ? 4 : 5, c.lastName, c.firstName, c.dob,
       c.dob ? ageOn(c.dob, config.ageAsOf) : '',
       c.gender, c.shirtSize, c.limitedPhysical, c.limitedSocial, c.allergies, c.medications, c.medical, c.pickup,
       `${r.data.parent.firstName} ${r.data.parent.lastName}`, r.data.parent.email, r.data.parent.phone,
@@ -321,12 +339,12 @@ async function syncSheet() {
   if (!GOOGLE_SHEET_URL) return { ok: false, error: 'Google Sheet not set up' };
   const all = rosterRows();
   const families = [['Registration #', 'Status', 'Parent', 'Email', 'Cell', 'HOA member', 'Campers', 'Camper-weeks', 'Total', 'Discount code', 'Registered']];
-  allRegistrations().forEach(r => families.push([r.id, r.status, `${r.data.parent.firstName} ${r.data.parent.lastName}`,
+  allRegistrations().forEach(r => families.push([r.id, statusLabel(r), `${r.data.parent.firstName} ${r.data.parent.lastName}`,
     r.data.parent.email, r.data.parent.phone, r.data.isMember ? 'Yes' : 'No',
     r.data.campers.map(c => c.firstName).join(', '), r.enrollments.length, r.total, r.data.discountCode || '', r.created_at]));
   const weeks = config.weeks.map(w => ({
     name: `${w.fullLabel} (${w.start.slice(5).replace('-', '/')})`,
-    rows: [ROSTER_HEAD].concat(all.slice(1).filter(row => row[2] === w.fullLabel && row[1] !== 'cancelled'))
+    rows: [ROSTER_HEAD].concat(all.slice(1).filter(row => row[2] === w.fullLabel && !String(row[1]).endsWith('cancelled')))
   }));
   try {
     const res = await fetch(GOOGLE_SHEET_URL, {
@@ -380,15 +398,17 @@ const server = http.createServer(async (req, res) => {
       db.exec('BEGIN IMMEDIATE');
       let id;
       try {
-        id = Number(db.prepare('INSERT INTO registrations (created_at, data, total) VALUES (?, ?, ?)')
-          .run(now, JSON.stringify(data), price.total).lastInsertRowid);
+        id = Number(db.prepare('INSERT INTO registrations (created_at, data, total, test) VALUES (?, ?, ?, ?)')
+          .run(now, JSON.stringify(data), price.total, testMode() ? 1 : 0).lastInsertRowid);
         const ins = db.prepare('INSERT INTO enrollments (registration_id, camper_index, week_id, option_id, amount) VALUES (?, ?, ?, ?, ?)');
         price.lines.forEach(l => ins.run(id, l.camperIndex, l.weekId, l.optionId, l.base));
         db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); throw e; }
       syncSheetSoon();
 
-      if (STRIPE_KEY) {
+      const mode = paymentMode();
+      if (mode === 'simulated') return send(res, 200, { id, total: price.total, checkoutUrl: `/test-pay?id=${id}&t=${waiverToken}` });
+      if (mode === 'stripe') {
         const session = await stripe('checkout/sessions', {
           mode: 'payment',
           customer_email: data.parent.email,
@@ -404,6 +424,34 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { id, total: price.total, checkoutUrl: session.url });
       }
       return send(res, 200, { id, total: price.total, waiverUrl: `/waiver/${id}/${waiverToken}` });
+    }
+
+    // simulated checkout for test registrations (no card, no Stripe)
+    if (url.pathname === '/test-pay') {
+      let q = url.searchParams;
+      if (req.method === 'POST') q = new URLSearchParams(await readBody(req));
+      const row = db.prepare('SELECT id, total, status, data, test FROM registrations WHERE id = ?').get(Number(q.get('id')));
+      const data = row ? JSON.parse(row.data) : null;
+      const t = String(q.get('t') || '');
+      const ok = row && row.test && /^[0-9a-f]{32}$/.test(t) && data.waiverToken && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(data.waiverToken));
+      if (!ok) return send(res, 404, 'Not found.', 'text/plain; charset=utf-8');
+      if (req.method === 'POST') {
+        const paid = q.get('result') === 'paid';
+        if (paid) {
+          db.prepare("UPDATE registrations SET status = 'paid', payment_ref = 'TEST-SIMULATED' WHERE id = ? AND test = 1").run(row.id);
+          syncSheetSoon();
+        }
+        res.writeHead(303, { Location: `/thanks?id=${row.id}&paid=${paid ? 1 : 0}&t=${t}` });
+        return res.end();
+      }
+      const amt = '$' + Number(row.total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return send(res, 200, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test payment</title>
+<style>body{font-family:system-ui,sans-serif;background:#f6f3ea;margin:0;padding:24px;color:#1b2a22}.card{max-width:440px;margin:40px auto;background:#fff;border-radius:16px;padding:28px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.tag{display:inline-block;background:#b45309;color:#fff;font-weight:800;font-size:12px;letter-spacing:.06em;padding:4px 10px;border-radius:99px}h1{font-size:22px;margin:14px 0 4px}.amt{font-size:40px;font-weight:800;margin:10px 0 18px}
+button{display:block;width:100%;padding:14px;border-radius:12px;border:0;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px}.ok{background:#17583a;color:#fff}.no{background:#eee;color:#333}p{color:#555;font-size:14px}</style></head>
+<body><div class="card"><span class="tag">TEST MODE</span><h1>Practice payment</h1><p>Registration #${row.id}. No card is charged. Pick what should happen:</p>
+<div class="amt">${amt}</div><form method="post" action="/test-pay"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="t" value="${t}">
+<button class="ok" name="result" value="paid">Simulate a successful payment</button><button class="no" name="result" value="cancel">Simulate a cancelled payment</button></form></div></body></html>`, 'text/html; charset=utf-8');
     }
 
     if (req.method === 'POST' && url.pathname === '/api/stripe-webhook') {
@@ -424,9 +472,31 @@ const server = http.createServer(async (req, res) => {
       if (!me) return needAdmin(res);
       const full = me.role === 'full';
       if (req.method === 'GET' && url.pathname === '/api/admin/registrations')
-        return send(res, 200, { me, config: publicConfig(), registrations: allRegistrations(),
+        return send(res, 200, { me, config: publicConfig(), registrations: allRegistrations(), stripeKey: STRIPE_KEY ? (STRIPE_KEY.startsWith('sk_test_') ? 'test' : 'live') : 'none',
           sheet: { connected: !!GOOGLE_SHEET_URL, ...sheetStatus } });
       if (req.method === 'POST' && url.pathname === '/api/admin/sync-sheet') return send(res, 200, await syncSheet());
+
+      // test mode switch and clean-up
+      if (req.method === 'POST' && url.pathname === '/api/admin/test-mode') {
+        if (!full) return send(res, 403, { errors: ['View-only logins cannot change test mode.'] });
+        const b = JSON.parse(await readBody(req) || '{}');
+        setSetting('testMode', b.on ? '1' : '0');
+        logAction(me, b.on ? 'Turned test mode ON' : 'Turned test mode OFF (site is live for real registrations)');
+        return send(res, 200, { ok: true });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/admin/delete-test') {
+        if (!full) return send(res, 403, { errors: ['View-only logins cannot delete registrations.'] });
+        const ids = db.prepare('SELECT id FROM registrations WHERE test = 1').all().map(r => r.id);
+        db.exec('BEGIN IMMEDIATE');
+        try {
+          db.prepare('DELETE FROM enrollments WHERE registration_id IN (SELECT id FROM registrations WHERE test = 1)').run();
+          db.prepare('DELETE FROM registrations WHERE test = 1').run();
+          db.exec('COMMIT');
+        } catch (e) { db.exec('ROLLBACK'); throw e; }
+        logAction(me, `Deleted ${ids.length} test registration${ids.length === 1 ? '' : 's'}`);
+        syncSheetSoon();
+        return send(res, 200, { ok: true, deleted: ids.length });
+      }
 
       // users and activity log
       if (req.method === 'GET' && url.pathname === '/api/admin/users') {
